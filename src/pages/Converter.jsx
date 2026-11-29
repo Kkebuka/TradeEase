@@ -37,6 +37,8 @@ export default function Converter({ user, onNavigate, editSessionId }) {
     cartonCBM: "",
   });
   const [previewResult, setPreviewResult] = useState(null);
+  // Set while an existing item is being edited; null when adding a new one.
+  const [editingItemId, setEditingItemId] = useState(null);
   const [profitPrice, setProfitPrice] = useState("");
   const [errors, setErrors] = useState({});
   const hasProgress =
@@ -226,27 +228,30 @@ export default function Converter({ user, onNavigate, editSessionId }) {
     });
     setProfitPrice(item.pricing?.sellingPricePerPiece || "");
     setPreviewResult(item.result);
+    setErrors({});
+    setEditingItemId(item.id);
     setStep(4);
-    openModal(({ closeModal: close }) => (
-      <div className="stack">
-        <h3>Update this item?</h3>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            const saved = addOrUpdateItem(item.id);
-            if (!saved) return;
-            close();
-            setStep(5);
-            showToast("Item updated ✓");
-          }}
-        >
-          Save Update
-        </button>
-        <button className="btn btn-secondary" onClick={close}>
-          Cancel
-        </button>
-      </div>
-    ));
+  };
+
+  const resetProductForm = () => {
+    setProduct({ itemName: "", cartonPriceUSD: "", quantityPerCarton: "", cartonCBM: "" });
+    setProfitPrice("");
+    setPreviewResult(null);
+    setErrors({});
+  };
+
+  const cancelEdit = () => {
+    setEditingItemId(null);
+    resetProductForm();
+    setStep(5);
+  };
+
+  const saveEdit = () => {
+    const saved = addOrUpdateItem(editingItemId);
+    if (!saved) return;
+    setEditingItemId(null);
+    setStep(5);
+    showToast("Item updated ✓");
   };
 
   const openPreviewConfirmation = () => {
@@ -304,6 +309,10 @@ export default function Converter({ user, onNavigate, editSessionId }) {
   };
 
   const handleBack = () => {
+    if (editingItemId && (step === 3 || step === 4)) {
+      cancelEdit();
+      return;
+    }
     if (step === 5) {
       if (editSessionId) {
         onNavigate("home");
@@ -475,7 +484,7 @@ export default function Converter({ user, onNavigate, editSessionId }) {
             </small>
           </div>
           <section className="card stack">
-            <h3>Add Product</h3>
+            <h3>{editingItemId ? "Edit Product" : "Add Product"}</h3>
             {[
               [
                 "itemName",
@@ -605,27 +614,40 @@ export default function Converter({ user, onNavigate, editSessionId }) {
             )}
           </section>
 
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              const saved = addOrUpdateItem();
-              if (!saved) return;
-              showToast("Item added ✓");
-              setStep(3);
-            }}
-          >
-            Add Another Item
-          </button>
-          <button
-            className="btn btn-secondary"
-            onClick={() => {
-              const saved = addOrUpdateItem();
-              if (!saved) return;
-              openPreviewConfirmation();
-            }}
-          >
-            Preview All Items →
-          </button>
+          {editingItemId ? (
+            <>
+              <button className="btn btn-primary" onClick={saveEdit}>
+                Save Changes
+              </button>
+              <button className="btn btn-secondary" onClick={cancelEdit}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  const saved = addOrUpdateItem();
+                  if (!saved) return;
+                  showToast("Item added ✓");
+                  setStep(3);
+                }}
+              >
+                Add Another Item
+              </button>
+              <button
+                className="btn btn-secondary"
+                onClick={() => {
+                  const saved = addOrUpdateItem();
+                  if (!saved) return;
+                  openPreviewConfirmation();
+                }}
+              >
+                Preview All Items →
+              </button>
+            </>
+          )}
         </section>
       ) : null}
 
