@@ -115,3 +115,21 @@ export function MoonIcon({ className = '' }) {
     </BaseIcon>
   );
 }
+
+export function DownloadIcon({ className = '' }) {
+  return (
+    <BaseIcon className={className}>
+      <path d="M12 3v12" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M5 21h14" />
+    </BaseIcon>
+  );
+}
+
+export function CloseIcon({ className = '' }) {
+  return (
+    <BaseIcon className={className}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </BaseIcon>
+  );
+}

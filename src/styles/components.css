@@ -898,6 +898,45 @@ button.card:focus-visible {
   height: 16px;
 }
 
+/* Install prompt card on Home */
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 14px 16px;
+  border-color: rgba(var(--green-rgb), 0.35);
+  background: linear-gradient(135deg, rgba(var(--green-rgb), 0.08), transparent 60%), var(--bg-surface);
+}
+
+.install-card .icon-chip {
+  color: var(--accent-green);
+  border-color: rgba(var(--green-rgb), 0.25);
+  background: rgba(var(--green-rgb), 0.08);
+}
+
+.install-card .grow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.install-card .title {
+  font-weight: 700;
+}
+
+.install-card .subtitle {
+  color: var(--text-secondary);
+}
+
+.install-btn {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 16px;
+  flex-shrink: 0;
+}
+
 /* Appearance picker reuses the tab control at full width */
 .theme-picker {
   width: 100%;

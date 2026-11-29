@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BoxIcon, LedgerIcon, MoonIcon, ReceiptIcon, SunIcon } from '../components/Icons';
+import { BoxIcon, CloseIcon, DownloadIcon, LedgerIcon, MoonIcon, ReceiptIcon, SunIcon } from '../components/Icons';
 import { useModal } from '../components/Modal';
 import NumericInput from '../components/NumericInput';
 import { useToast } from '../components/Toast';
 import { fetchDollarRate } from '../utils/currency';
 import { formatDate, formatNaira } from '../utils/helpers';
+import { dismissInstall, promptInstall, useInstallMode } from '../utils/install';
 import { getDebtorSummary } from '../utils/ledger';
 import { getDebtors, getInvoices, getSessions, saveUser } from '../utils/storage';
 import { setThemePref, useTheme } from '../utils/theme';
@@ -46,6 +47,40 @@ function ThemeToggle() {
     <button className="icon-button" onClick={() => setThemePref(next)} aria-label={`Switch to ${next} mode`}>
       {resolved === 'light' ? <MoonIcon /> : <SunIcon />}
     </button>
+  );
+}
+
+function InstallCard() {
+  const mode = useInstallMode();
+  const { showToast } = useToast();
+  if (!mode) return null;
+
+  return (
+    <section className="card install-card">
+      <span className="icon-chip"><DownloadIcon /></span>
+      <div className="grow">
+        <div className="title">Install TradeEase</div>
+        <small className="subtitle">
+          {mode === 'ios'
+            ? <>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</>
+            : 'Opens like an app and works without data.'}
+        </small>
+      </div>
+      {mode === 'prompt' ? (
+        <button
+          className="btn btn-primary install-btn"
+          onClick={async () => {
+            const outcome = await promptInstall();
+            if (outcome === 'accepted') showToast('TradeEase installed ✓');
+          }}
+        >
+          Install
+        </button>
+      ) : null}
+      <button className="icon-button small" onClick={dismissInstall} aria-label="Hide install tip">
+        <CloseIcon />
+      </button>
+    </section>
   );
 }
 
@@ -218,6 +253,8 @@ export default function Home({ user, onNavigate, onUserChange }) {
           <small className="subtitle">Track who owes you money</small>
         </div>
       </button>
+
+      <InstallCard />
 
       <section className="history-tabs-container">
         <div className="history-header">
