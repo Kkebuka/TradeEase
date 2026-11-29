@@ -907,3 +907,22 @@ button.card:focus-visible {
   flex: 1;
   min-height: 36px;
 }
+
+/* Debt status badges: amber = owed, red = overdue */
+.badge.owed {
+  color: var(--accent-amber);
+  background: var(--accent-amber-dim);
+  border-color: rgba(var(--amber-rgb), 0.4);
+}
+
+.badge.overdue {
+  color: var(--accent-red);
+  background: var(--accent-red-dim);
+  border-color: rgba(var(--red-rgb), 0.45);
+}
+
+.badge.small {
+  padding: 2px 8px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}

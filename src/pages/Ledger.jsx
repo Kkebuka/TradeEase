@@ -4,14 +4,24 @@ import { useModal } from '../components/Modal';
 import NumericInput from '../components/NumericInput';
 import { useToast } from '../components/Toast';
 import { formatDate, formatNaira, formatShortDate, generateId } from '../utils/helpers';
+import { formatDueDate, getDebtorSummary, todayKey } from '../utils/ledger';
 import { getBusinessProfile, getDebtors, saveDebtors } from '../utils/storage';
 
-function getDebtorSummary(debtor) {
-  const totalDebt = debtor.debts.reduce((sum, d) => sum + Number(d.amount), 0);
-  const totalPaid = debtor.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-  const outstanding = totalDebt - totalPaid;
-  const percentPaid = totalDebt > 0 ? Math.round((totalPaid / totalDebt) * 100) : 0;
-  return { totalDebt, totalPaid, outstanding, percentPaid };
+// Optional due-date field used by the "add debt" sheets. Returns an error message or ''.
+function validateDueDate(dueDate, debtDate) {
+  if (!dueDate) return '';
+  if (debtDate && dueDate < debtDate) return "Due date can't be before the debt date";
+  return '';
+}
+
+function DueDateField({ onChange }) {
+  return (
+    <div className="field">
+      <label className="field-label">Due date (optional)</label>
+      <input className="field-input" type="date" onChange={(e) => onChange(e.target.value)} />
+      <small className="muted">Turns red in your ledger if it isn't paid by then.</small>
+    </div>
+  );
 }
 
 function getTimestampFromId(id = '') {
@@ -28,14 +38,14 @@ function getEntryOrder(entry) {
   return Number.isFinite(fromDate) ? fromDate : 0;
 }
 
-function timelineForDebtor(debtor) {
+function timelineForDebtor(debtor, overdueIds = new Set()) {
   const debtEntries = debtor.debts.map((entry) => ({
     id: entry.id,
     date: entry.date,
     createdAt: entry.createdAt,
     amount: entry.amount,
-    type: entry.isInitial ? 'debt-initial' : 'debt-more',
-    text: `${entry.isInitial ? 'Debt added' : 'More goods'} · ${formatShortDate(entry.date)} · +${formatNaira(entry.amount)}${entry.description ? ` — ${entry.description}` : ''}`
+    type: overdueIds.has(entry.id) ? 'debt-overdue' : 'debt',
+    text: `${entry.isInitial ? 'Debt added' : 'More goods'} · ${formatShortDate(entry.date)} · +${formatNaira(entry.amount)}${entry.description ? ` — ${entry.description}` : ''}${entry.dueDate ? ` · ${overdueIds.has(entry.id) ? 'was due' : 'due'} ${formatDueDate(entry.dueDate)}` : ''}`
   }));
 
   const paymentEntries = debtor.payments.map((entry) => ({
@@ -77,7 +87,13 @@ export default function Ledger({ onNavigate }) {
     return copy.sort((a, b) => getDebtorSummary(b).outstanding - getDebtorSummary(a).outstanding);
   }, [debtors, sortBy]);
 
-  const totalOutstanding = debtors.reduce((sum, debtor) => sum + getDebtorSummary(debtor).outstanding, 0);
+  const { totalOutstanding, totalOverdue, overdueCount } = debtors.reduce((acc, debtor) => {
+    const summary = getDebtorSummary(debtor);
+    acc.totalOutstanding += summary.outstanding;
+    acc.totalOverdue += summary.overdueAmount;
+    if (summary.isOverdue) acc.overdueCount += 1;
+    return acc;
+  }, { totalOutstanding: 0, totalOverdue: 0, overdueCount: 0 });
 
   const persist = (nextDebtors) => {
     setDebtors(nextDebtors);
@@ -90,7 +106,8 @@ export default function Ledger({ onNavigate }) {
         name: '',
         amount: '',
         description: '',
-        date: new Date().toISOString().slice(0, 10)
+        date: todayKey(),
+        dueDate: ''
       };
 
       return (
@@ -100,6 +117,7 @@ export default function Ledger({ onNavigate }) {
           <div className="field"><label className="field-label">Original Amount Owed (₦)</label><NumericInput value={payload.amount} onValueChange={(value) => { payload.amount = value; }} /></div>
           <div className="field"><label className="field-label">What is this debt for?</label><input className="field-input" onChange={(e) => { payload.description = e.target.value; }} /></div>
           <div className="field"><label className="field-label">Date debt started</label><input className="field-input" type="date" defaultValue={payload.date} onChange={(e) => { payload.date = e.target.value; }} /></div>
+          <DueDateField onChange={(value) => { payload.dueDate = value; }} />
           <button
             className="btn btn-primary"
             onClick={() => {
@@ -107,12 +125,17 @@ export default function Ledger({ onNavigate }) {
                 showToast('Fill required debtor fields', 'error');
                 return;
               }
+              const dueError = validateDueDate(payload.dueDate, payload.date);
+              if (dueError) {
+                showToast(dueError, 'error');
+                return;
+              }
               const next = {
                 id: generateId('debt'),
                 name: payload.name.trim(),
                 createdAt: new Date().toISOString(),
                 isPaid: false,
-                debts: [{ id: generateId('dbt'), amount: Number(payload.amount), description: payload.description, date: new Date(payload.date).toISOString(), isInitial: true, createdAt: new Date().toISOString() }],
+                debts: [{ id: generateId('dbt'), amount: Number(payload.amount), description: payload.description, date: new Date(payload.date).toISOString(), dueDate: payload.dueDate || null, isInitial: true, createdAt: new Date().toISOString() }],
                 payments: []
               };
               const nextDebtors = [next, ...debtors];
@@ -175,13 +198,14 @@ export default function Ledger({ onNavigate }) {
 
   const addMoreDebt = (debtor) => {
     openModal(({ closeModal }) => {
-      let payload = { amount: '', description: '', date: new Date().toISOString().slice(0, 10) };
+      let payload = { amount: '', description: '', date: todayKey(), dueDate: '' };
       return (
         <div className="stack">
           <h3>Add More Debt</h3>
           <div className="field"><label className="field-label">New Amount to Add (₦)</label><NumericInput value={payload.amount} onValueChange={(value) => { payload.amount = value; }} /></div>
           <div className="field"><label className="field-label">What is this for?</label><input className="field-input" onChange={(e) => { payload.description = e.target.value; }} /></div>
           <div className="field"><label className="field-label">Date</label><input className="field-input" type="date" defaultValue={payload.date} onChange={(e) => { payload.date = e.target.value; }} /></div>
+          <DueDateField onChange={(value) => { payload.dueDate = value; }} />
           <button
             className="btn btn-primary"
             onClick={() => {
@@ -190,9 +214,14 @@ export default function Ledger({ onNavigate }) {
                 showToast('Enter a valid debt amount', 'error');
                 return;
               }
+              const dueError = validateDueDate(payload.dueDate, payload.date);
+              if (dueError) {
+                showToast(dueError, 'error');
+                return;
+              }
               const nextDebtors = debtors.map((row) => row.id === debtor.id ? {
                 ...row,
-                debts: [...row.debts, { id: generateId('dbt'), amount, description: payload.description, date: new Date(payload.date).toISOString(), isInitial: false, createdAt: new Date().toISOString() }],
+                debts: [...row.debts, { id: generateId('dbt'), amount, description: payload.description, date: new Date(payload.date).toISOString(), dueDate: payload.dueDate || null, isInitial: false, createdAt: new Date().toISOString() }],
                 isPaid: false
               } : row);
               persist(nextDebtors);
@@ -213,7 +242,7 @@ export default function Ledger({ onNavigate }) {
     const businessName = getBusinessProfile()?.name || 'Our Store';
     const today = formatDate(new Date().toISOString());
     const debtLines = debtor.debts
-      .map((d) => `  • ${formatDate(d.date)}: +${formatNaira(d.amount)}${d.description ? ` (${d.description})` : ''}`)
+      .map((d) => `  • ${formatDate(d.date)}: +${formatNaira(d.amount)}${d.description ? ` (${d.description})` : ''}${d.dueDate ? ` — due ${formatDueDate(d.dueDate)}` : ''}`)
       .join('\n');
     const paymentLines = debtor.payments.length
       ? debtor.payments.map((p) => `  • ${formatDate(p.date)}: -${formatNaira(p.amount)}${p.note ? ` (${p.note})` : ''}`).join('\n')
@@ -282,9 +311,14 @@ export default function Ledger({ onNavigate }) {
           <div className="row"><BackButton onClick={() => onNavigate('home')} /><h2 className="page-title">Oni Gbese</h2></div>
         </header>
 
-        <section className="card" style={{ borderColor: totalOutstanding ? 'rgba(255,92,92,0.3)' : 'rgba(0,200,150,0.35)' }}>
-          <h3 style={{ color: totalOutstanding ? 'var(--accent-red)' : 'var(--accent-green)', fontSize: '1.9rem' }}>{formatNaira(totalOutstanding)}</h3>
+        <section className="card" style={{ borderColor: `rgba(var(--${totalOverdue ? 'red' : totalOutstanding ? 'amber' : 'green'}-rgb), 0.35)` }}>
+          <h3 style={{ color: totalOutstanding ? 'var(--accent-amber)' : 'var(--accent-green)', fontSize: '1.9rem' }}>{formatNaira(totalOutstanding)}</h3>
           <small className="muted">{totalOutstanding ? `Owed to you across ${debtors.length} people` : "You're all clear! No outstanding debts."}</small>
+          {totalOverdue > 0 ? (
+            <small style={{ display: 'block', marginTop: 4, color: 'var(--accent-red)', fontWeight: 600 }}>
+              {formatNaira(totalOverdue)} overdue from {overdueCount} {overdueCount === 1 ? 'person' : 'people'}
+            </small>
+          ) : null}
         </section>
 
         <section className="row" style={{ overflowX: 'auto' }}>
@@ -297,8 +331,13 @@ export default function Ledger({ onNavigate }) {
           const summary = getDebtorSummary(debtor);
           return (
             <button key={debtor.id} className="card" style={{ textAlign: 'left' }} onClick={() => setActiveDebtorId(debtor.id)}>
-              <div className="row-between"><strong>{debtor.name}</strong>{debtor.isPaid ? <span className="badge live">PAID</span> : <strong style={{ color: 'var(--accent-red)' }}>{formatNaira(summary.outstanding)}</strong>}</div>
-              <small className="muted">{debtor.payments.length ? `Paid ${formatNaira(debtor.payments[debtor.payments.length - 1].amount)} · ${formatShortDate(debtor.payments[debtor.payments.length - 1].date)}` : 'No payment yet'}</small>
+              <div className="row-between"><strong>{debtor.name}</strong>{debtor.isPaid ? <span className="badge live">PAID</span> : <strong style={{ color: summary.isOverdue ? 'var(--accent-red)' : 'var(--accent-amber)' }}>{formatNaira(summary.outstanding)}</strong>}</div>
+              <div className="row-between">
+                <small className="muted">{debtor.payments.length ? `Paid ${formatNaira(debtor.payments[debtor.payments.length - 1].amount)} · ${formatShortDate(debtor.payments[debtor.payments.length - 1].date)}` : 'No payment yet'}</small>
+                {summary.isOverdue
+                  ? <span className="badge overdue small">OVERDUE</span>
+                  : summary.nextDueDate ? <small className="muted">Due {formatDueDate(summary.nextDueDate)}</small> : null}
+              </div>
               <div className="progress" style={{ marginTop: 8 }}><span style={{ width: `${summary.percentPaid}%` }} /></div>
             </button>
           );
@@ -316,7 +355,7 @@ export default function Ledger({ onNavigate }) {
   }
 
   const summary = getDebtorSummary(activeDebtor);
-  const timeline = timelineForDebtor(activeDebtor);
+  const timeline = timelineForDebtor(activeDebtor, summary.overdueIds);
   const displayedTimeline = timelineExpanded ? timeline : timeline.slice(-5);
 
   return (
@@ -329,7 +368,15 @@ export default function Ledger({ onNavigate }) {
       <section className="card stack">
         <div className="row-between"><span>Total Debt</span><strong>{formatNaira(summary.totalDebt)}</strong></div>
         <div className="row-between"><span>Total Paid</span><strong>{formatNaira(summary.totalPaid)}</strong></div>
-        <div className="row-between"><span>Outstanding</span><strong style={{ color: 'var(--accent-red)' }}>{formatNaira(summary.outstanding)}</strong></div>
+        <div className="row-between"><span>Outstanding</span><strong style={{ color: summary.outstanding > 0 ? 'var(--accent-amber)' : 'var(--accent-green)' }}>{formatNaira(summary.outstanding)}</strong></div>
+        {summary.isOverdue ? (
+          <div className="row-between">
+            <span style={{ color: 'var(--accent-red)' }}>Overdue · was due {formatDueDate(summary.overdueSince)}</span>
+            <strong style={{ color: 'var(--accent-red)' }}>{formatNaira(summary.overdueAmount)}</strong>
+          </div>
+        ) : summary.nextDueDate ? (
+          <small className="muted">Next payment due {formatDueDate(summary.nextDueDate)}</small>
+        ) : null}
         <div className="progress"><span style={{ width: `${summary.percentPaid}%` }} /></div>
         <small className="muted">{summary.percentPaid}% paid</small>
       </section>
@@ -348,7 +395,7 @@ export default function Ledger({ onNavigate }) {
           ) : null}
         </div>
         {displayedTimeline.map((item) => (
-          <div key={item.id} className={`timeline-item ${item.type === 'payment' ? 'green' : item.type === 'debt-more' ? 'amber' : 'red'}`}>
+          <div key={item.id} className={`timeline-item ${item.type === 'payment' ? 'green' : item.type === 'debt-overdue' ? 'red' : 'amber'}`}>
             <small>{item.text}</small>
           </div>
         ))}
@@ -362,4 +409,3 @@ export default function Ledger({ onNavigate }) {
   );
 }
 
-export { getDebtorSummary };

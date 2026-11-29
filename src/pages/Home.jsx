@@ -5,6 +5,7 @@ import NumericInput from '../components/NumericInput';
 import { useToast } from '../components/Toast';
 import { fetchDollarRate } from '../utils/currency';
 import { formatDate, formatNaira } from '../utils/helpers';
+import { getDebtorSummary } from '../utils/ledger';
 import { getDebtors, getInvoices, getSessions, saveUser } from '../utils/storage';
 import { setThemePref, useTheme } from '../utils/theme';
 
@@ -89,11 +90,12 @@ export default function Home({ user, onNavigate, onUserChange }) {
   }, []);
 
   const debtors = getDebtors();
-  const debtTotal = debtors.reduce((sum, debtor) => {
-    const totalDebt = debtor.debts.reduce((acc, row) => acc + Number(row.amount), 0);
-    const totalPaid = debtor.payments.reduce((acc, row) => acc + Number(row.amount), 0);
-    return sum + (totalDebt - totalPaid);
-  }, 0);
+  const { debtTotal, overdueTotal } = debtors.reduce((acc, debtor) => {
+    const summary = getDebtorSummary(debtor);
+    acc.debtTotal += summary.outstanding;
+    acc.overdueTotal += summary.overdueAmount;
+    return acc;
+  }, { debtTotal: 0, overdueTotal: 0 });
 
   const combinedHistory = useMemo(() => {
     const sessionEvents = getSessions().map((session) => {
@@ -209,7 +211,9 @@ export default function Home({ user, onNavigate, onUserChange }) {
         <div className="grow">
           <div className="row-between">
             <div className="title">Oni Gbese</div>
-            {debtTotal > 0 ? <span className="badge" style={{ color: 'var(--accent-red)', borderColor: 'var(--accent-red)' }}>{formatNaira(debtTotal)} owed</span> : null}
+            {overdueTotal > 0
+              ? <span className="badge overdue">{formatNaira(overdueTotal)} overdue</span>
+              : debtTotal > 0 ? <span className="badge owed">{formatNaira(debtTotal)} owed</span> : null}
           </div>
           <small className="subtitle">Track who owes you money</small>
         </div>
