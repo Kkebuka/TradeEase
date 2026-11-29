@@ -70,19 +70,36 @@ export function getInvoices() {
   return getItem(KEYS.invoices, []);
 }
 
-export function getNextInvoiceNumber() {
+function readInvoiceCounter() {
   const current = Number(localStorage.getItem(KEYS.invoiceCounter) || '0');
-  const safeCurrent = Number.isFinite(current) && current >= 0 ? current : 0;
-  const next = safeCurrent + 1;
-  localStorage.setItem(KEYS.invoiceCounter, String(next));
-  return `INV-${String(next).padStart(4, '0')}`;
+  return Number.isFinite(current) && current >= 0 ? current : 0;
+}
+
+// The number the next new invoice will get. Has NO side effects, so it is safe
+// to call while rendering (calling a counter-incrementing function on every
+// render used to skip dozens of numbers).
+export function peekNextInvoiceNumber() {
+  return `INV-${String(readInvoiceCounter() + 1).padStart(4, '0')}`;
+}
+
+// Marks an invoice number as used. Called when an invoice is saved or its PDF
+// is shared/downloaded (a number on a sent PDF must never be reused).
+// Idempotent: claiming the same number twice changes nothing.
+export function claimInvoiceNumber(invoiceNumber) {
+  const n = Number(String(invoiceNumber || '').replace(/\D/g, ''));
+  if (Number.isFinite(n) && n > readInvoiceCounter()) {
+    localStorage.setItem(KEYS.invoiceCounter, String(n));
+  }
 }
 
 export function saveInvoice(invoice) {
   const invoices = getInvoices();
   const idx = invoices.findIndex((row) => row.id === invoice.id);
   if (idx >= 0) invoices[idx] = invoice;
-  else invoices.unshift(invoice);
+  else {
+    invoices.unshift(invoice);
+    claimInvoiceNumber(invoice.invoiceNumber);
+  }
   setItem(KEYS.invoices, invoices);
 }
 
@@ -117,7 +134,7 @@ export function createSessionSkeleton(name = '') {
 export function createInvoiceSkeleton() {
   return {
     id: generateId('inv'),
-    invoiceNumber: getNextInvoiceNumber(),
+    invoiceNumber: peekNextInvoiceNumber(),
     createdAt: new Date().toISOString(),
     customerName: '',
     items: [{ id: generateId('line'), name: '', unitPrice: '', quantity: 1, subtotal: 0 }],

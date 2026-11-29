@@ -8,6 +8,7 @@ import { useToast } from "../components/Toast";
 import { exportInvoiceDetailedPdf, exportInvoicePdf } from "../utils/pdf";
 import { formatDate, formatNaira, generateId, shareSignature } from "../utils/helpers";
 import {
+  claimInvoiceNumber,
   createInvoiceSkeleton,
   deleteInvoice,
   getBusinessProfile,
@@ -82,7 +83,7 @@ function ReceiptPaper({ invoice, business }) {
 
 export default function Invoice({ onNavigate, editInvoiceId }) {
   const [business, setBusiness] = useState(getBusinessProfile());
-  const [invoice, setInvoice] = useState(createInvoiceSkeleton());
+  const [invoice, setInvoice] = useState(() => createInvoiceSkeleton());
   const [mode, setMode] = useState("form");
   const [history, setHistory] = useState(getInvoices());
   const [activeInvoice, setActiveInvoice] = useState(null);
@@ -157,8 +158,26 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
     return payload;
   };
 
-  const sharePdf = (row) => {
+  // A PDF that leaves the app uses up its invoice number.
+  const downloadPos = (row) => {
+    claimInvoiceNumber(row.invoiceNumber);
     exportInvoicePdf(row, business);
+  };
+
+  const downloadDetailed = (row) => {
+    claimInvoiceNumber(row.invoiceNumber);
+    exportInvoiceDetailedPdf(row, business);
+  };
+
+  // Fresh blank form with the next free number (never the last invoice's data).
+  const startNewInvoice = () => {
+    setInvoice(createInvoiceSkeleton());
+    setErrors({});
+    setMode("form");
+  };
+
+  const sharePdf = (row) => {
+    downloadPos(row);
     const message = `Invoice ${row.invoiceNumber} for ${row.customerName} · ${formatNaira(row.grandTotal)}\n\n${shareSignature()}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
   };
@@ -436,14 +455,11 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
           <button
             className="btn btn-secondary"
             onClick={() =>
-              exportInvoicePdf(
-                {
-                  ...invoice,
-                  items: totals.items,
-                  grandTotal: totals.grandTotal,
-                },
-                business,
-              )
+              downloadPos({
+                ...invoice,
+                items: totals.items,
+                grandTotal: totals.grandTotal,
+              })
             }
           >
             Download POS PDF
@@ -451,14 +467,11 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
           <button
             className="btn btn-secondary"
             onClick={() =>
-              exportInvoiceDetailedPdf(
-                {
-                  ...invoice,
-                  items: totals.items,
-                  grandTotal: totals.grandTotal,
-                },
-                business,
-              )
+              downloadDetailed({
+                ...invoice,
+                items: totals.items,
+                grandTotal: totals.grandTotal,
+              })
             }
           >
             Download Detailed PDF
@@ -491,7 +504,7 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
             <button
               className="btn btn-secondary"
               style={{ width: "auto", minHeight: 40, padding: "8px 12px" }}
-              onClick={() => setMode("form")}
+              onClick={startNewInvoice}
             >
               New Invoice
             </button>
@@ -539,7 +552,7 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
               <small className="muted">Create your first one!</small>
               <button
                 className="btn btn-primary"
-                onClick={() => setMode("form")}
+                onClick={startNewInvoice}
               >
                 Create Invoice
               </button>
@@ -559,13 +572,13 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
           </button>
           <button
             className="btn btn-secondary"
-            onClick={() => exportInvoicePdf(activeInvoice, business)}
+            onClick={() => downloadPos(activeInvoice)}
           >
             Download POS PDF
           </button>
           <button
             className="btn btn-secondary"
-            onClick={() => exportInvoiceDetailedPdf(activeInvoice, business)}
+            onClick={() => downloadDetailed(activeInvoice)}
           >
             Download Detailed PDF
           </button>
