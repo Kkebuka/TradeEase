@@ -7,57 +7,8 @@ import { useModal } from "../components/Modal";
 import { useToast } from "../components/Toast";
 import { exportSessionPdf } from "../utils/pdf";
 import { formatDate, formatNaira, generateId } from "../utils/helpers";
-import { createSessionSkeleton, saveSession, getSessions } from "../utils/storage";
-
-function calculateItem(constants, product) {
-  const { dollarRate, freightUSD, clearingNGN, containerCBM } = constants;
-  const { cartonPriceUSD, quantityPerCarton, cartonCBM } = product;
-
-  const goodsValueNGN = cartonPriceUSD * dollarRate;
-  const freightNGN = (cartonCBM / containerCBM) * freightUSD * dollarRate;
-  const clearingPerCarton = (cartonCBM / containerCBM) * clearingNGN;
-  const totalCartonCost = goodsValueNGN + freightNGN + clearingPerCarton;
-  const costPerPiece = totalCartonCost / quantityPerCarton;
-
-  return {
-    goodsValueNGN,
-    freightNGN,
-    clearingPerCarton,
-    totalCartonCost,
-    costPerPiece,
-  };
-}
-function recalculateSessionItems(constants, items) {
-  return items.map(item => {
-    const result = calculateItem(
-      {
-        dollarRate: Number(constants.dollarRate),
-        freightUSD: Number(constants.freightUSD),
-        clearingNGN: Number(constants.clearingNGN),
-        containerCBM: Number(constants.containerCBM),
-      },
-      item
-    );
-    
-    const sellingPricePerPiece = item.pricing?.sellingPricePerPiece || 0;
-    const quantityPerCarton = item.quantityPerCarton || 0;
-    const sellingPricePerCarton = sellingPricePerPiece * quantityPerCarton;
-    const profitPerPiece = sellingPricePerPiece - result.costPerPiece;
-    const profitPerCarton = sellingPricePerCarton - result.totalCartonCost;
-    
-    return {
-      ...item,
-      result,
-      pricing: {
-        ...item.pricing,
-        sellingPricePerPiece,
-        sellingPricePerCarton,
-        profitPerPiece,
-        profitPerCarton
-      }
-    };
-  });
-}
+import { calculateItem, recalculateSessionItems } from "../utils/calculator";
+import { createSessionSkeleton, deleteSession, saveSession, getSessions } from "../utils/storage";
 
 export default function Converter({ user, onNavigate, editSessionId }) {
   const { openModal } = useModal();
@@ -679,6 +630,25 @@ export default function Converter({ user, onNavigate, editSessionId }) {
 
       {step === 5 ? (
         <section className="card stack">
+          {session.isDemo ? (
+            <div className="demo-banner">
+              <small>
+                <strong>This is a sample shipment.</strong> Tap a product's edit button to see
+                how cost per piece and profit change. Remove it when you're ready to add your own.
+              </small>
+              <button
+                className="btn btn-secondary"
+                style={{ minHeight: 40 }}
+                onClick={() => {
+                  deleteSession(session.id);
+                  showToast("Sample removed", "warning");
+                  onNavigate("home");
+                }}
+              >
+                Remove sample
+              </button>
+            </div>
+          ) : null}
           <div className="row-between">
             <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <h3 style={{ fontSize: '1.25rem' }}>{session.name || "Calculation Details"}</h3>

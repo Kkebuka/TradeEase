@@ -140,6 +140,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
         type: 'calculation',
         date: new Date(session.createdAt),
         title: session.name || 'Import Calculation',
+        isDemo: !!session.isDemo,
         amount: totalAmount,
         meta: `${session.items?.length || 0} product${session.items?.length === 1 ? '' : 's'} · Rate: ₦${session.constants?.dollarRate || '0'}`
       };
@@ -298,7 +299,10 @@ export default function Home({ user, onNavigate, onUserChange }) {
                 </span>
                 <div className="history-item-info">
                   <div className="row-between">
-                    <strong className="history-item-title">{item.title}</strong>
+                    <span className="history-title-row">
+                      <strong className="history-item-title">{item.title}</strong>
+                      {item.isDemo ? <span className="tag">Sample</span> : null}
+                    </span>
                     <strong className="history-item-amount">{formatNaira(item.amount)}</strong>
                   </div>
                   <div className="row-between" style={{ marginTop: 2 }}>

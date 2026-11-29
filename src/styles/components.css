@@ -965,3 +965,76 @@ button.card:focus-visible {
   font-size: 11px;
   letter-spacing: 0.03em;
 }
+
+/* Small inline label, e.g. "Sample" next to a title */
+.tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 2px;
+  color: var(--accent-blue);
+  background: var(--accent-blue-dim);
+  border: 1px solid rgba(var(--blue-rgb), 0.3);
+}
+
+/* Banner shown while viewing the sample shipment */
+.demo-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(var(--blue-rgb), 0.3);
+  background: var(--accent-blue-dim);
+}
+
+/* Welcome screen sample-shipment preview */
+.demo-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--paper-bg);
+  border: 1px solid var(--border);
+}
+
+.demo-preview-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  font-size: 13.5px;
+}
+
+.demo-preview-row > :nth-child(n + 2) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.demo-preview-head {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.profit {
+  color: var(--accent-green);
+  font-weight: 700;
+}
+
+/* Title + optional tag: the title truncates, the tag always stays visible. */
+.history-title-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.history-title-row .tag {
+  flex-shrink: 0;
+}

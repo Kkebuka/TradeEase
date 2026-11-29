@@ -54,6 +54,10 @@ export function saveSession(session) {
   setItem(KEYS.sessions, sessions);
 }
 
+export function deleteSession(id) {
+  setItem(KEYS.sessions, getSessions().filter((row) => row.id !== id));
+}
+
 export function getBusinessProfile() {
   return getItem(KEYS.business, null);
 }
