@@ -734,11 +734,14 @@ export default function Converter({ user, onNavigate, editSessionId }) {
                     </button>
                   </div>
                 </div>
-                <small className="muted">
+                <small className="muted" style={{ display: "block" }}>
+                  {Number(item.quantityPerCarton) > 0
+                    ? `${Number(item.quantityPerCarton).toLocaleString("en-US")} pcs/carton · `
+                    : ""}
                   Cost/Carton: {formatNaira(item.result.totalCartonCost)} ·
                   Cost/Piece: {formatNaira(item.result.costPerPiece)}
                 </small>
-                <small className="muted">
+                <small className="muted" style={{ display: "block" }}>
                   Selling/Carton:{" "}
                   {formatNaira(item.pricing?.sellingPricePerCarton || 0)} ·
                   Profit/Carton:{" "}
