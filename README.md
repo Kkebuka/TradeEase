@@ -1,145 +1,188 @@
-# TradeEase 🇳🇬
+# TradeEase
 
-> **A mobile-first PWA built for Nigerian traders** — calculate import costs, generate invoices, and track debts, all from your phone, even offline.
+> **Mobile-first PWA for Nigerian traders** — calculate import landed costs, generate professional invoices, and track debts (Oni Gbese), all on-device with no backend.
 
 ---
 
 ## What Is TradeEase?
 
-TradeEase is a free, open-source business toolkit designed specifically for small-scale Nigerian importers and traders. No backend, no subscriptions, no internet required after install.
+TradeEase is a free, open-source business toolkit designed for small-scale Nigerian importers and traders. Everything runs in the browser and data stays on your device — no sign-up, no monthly fee, no internet required after the first visit.
 
-It solves three real problems traders face daily:
+### The Three Tools
 
-| Tool                  | Problem It Solves                                          |
-| --------------------- | ---------------------------------------------------------- |
-| **Import Calculator** | "How much did this shipment actually cost me per piece?"   |
+| Tool | Problem It Solves |
+|------|------------------|
+| **Import Calculator** | "How much did this shipment actually cost me per piece, including freight and clearing?" |
 | **Invoice Generator** | "I need a professional receipt for my customer right now." |
-| **Oni Gbese Ledger**  | "Who owes me money and how much in total?"                 |
-
-All data lives on **your device** via LocalStorage. Nothing is sent to any server.
+| **Oni Gbese Ledger** | "Who owes me money, how much in total, and what's the payment history?" |
 
 ---
 
 ## Features
 
-### 📦 Import Calculator
+### Import Calculator
+- Multi-step workflow: set container constants → add products → review breakdown
+- Splits freight and clearing costs proportionally by CBM across products
+- Calculates: cost per carton, cost per piece, suggested selling price
+- Save/load past sessions; export full shipment summary as PDF
 
-- Multi-step landed cost flow (item cost → freight → clearing → profit)
-- Shared container constants: dollar rate, freight, clearing fee, container CBM
-- Per-product breakdown: cost per piece, cost per carton, suggested selling price
-- PDF export with full shipment summary and totals
+### Invoice Generator
+- Business profile setup with name, address, and logo
+- Up to 20 line items per invoice with auto-calculated subtotals
+- Discount, payment type (Cash/Transfer/POS)
+- Two PDF formats: POS-style receipt and detailed invoice
+- Sequential invoice numbering (`INV-0001`, `INV-0002`, …)
+- Invoice history with delete
 
-### 🧾 Invoice Generator
-
-- Business profile setup (name, address, logo)
-- Dynamic line items (up to 20 products per invoice)
-- Two PDF formats: POS-style receipt + detailed invoice
-- Invoice history with delete flow
-- Sequential invoice numbering (`INV-0001`, `INV-0002`, ...)
-
-### 📒 Oni Gbese (Debt Ledger)
-
-- Debtor list with outstanding balances and progress bars
-- Add debt, add more debt, record payments — all tracked
-- WhatsApp-ready statement text export per debtor
-- Full timeline ordered by event sequence
-- Compact view (last 5 transactions) with expand toggle
+### Debt Ledger (Oni Gbese)
+- Track debtors with outstanding balances and progress bars
+- Record new debts and payments per debtor
+- Full timeline sorted by event sequence with compact expandable view
+- WhatsApp-ready plain-text statement export per debtor
 
 ---
 
 ## Tech Stack
 
-| Layer          | Technology                                     |
-| -------------- | ---------------------------------------------- |
-| Frontend       | React 18 + Vite 5                              |
-| PWA            | `vite-plugin-pwa` + Workbox                    |
-| PDF Generation | `jspdf` + `jspdf-autotable`                    |
-| Persistence    | Browser LocalStorage (local-first, no backend) |
-| Typography     | `Syne` (headings) + `DM Sans` (UI/numbers)     |
-
----
-
-## PWA & Offline Support
-
-TradeEase is a fully installable Progressive Web App:
-
-- Works **offline after first load** (Workbox precaching)
-- Installable on Android, iOS, and desktop via browser prompt
-- Service Worker handles:
-  - `cleanupOutdatedCaches` — removes stale caches on update
-  - `clientsClaim` + `skipWaiting` — instant activation on install
-  - `NetworkFirst` runtime cache for live dollar rate API
-- Icons provided in both SVG and PNG (`192×192`, `512×512`)
+| Layer | Technology |
+|-------|-----------|
+| **Frontend** | React 18 + Vite 5 |
+| **PWA** | `vite-plugin-pwa` + Workbox |
+| **PDF** | `jspdf` + `jspdf-autotable` |
+| **Persistence** | Browser LocalStorage (local-first, zero backend) |
+| **Typography** | Plus Jakarta Sans (UI + headings) |
+| **Native Shell** | Capacitor (`com.tradeease.app`) |
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
-
 - Node.js 18+
 - npm 9+
 
-### Clone & Install
+### Install
 
 ```bash
-git clone https://github.com/<your-username>/trade-easily.git
-cd trade-easily
+git clone <repo-url>
+cd TradeEase
 npm install
 ```
 
-### Run in Development
+### Development Server
 
 ```bash
 npm run dev
 ```
 
-### Build for Production
+Starts Vite dev server (hot reload). **Note:** Service Worker and PWA features are **not active** in dev mode.
+
+### Production Build & Preview
 
 ```bash
-npm run build
+npm run build     # builds to dist/
+npm run preview   # serves dist/ locally with PWA active
 ```
 
-### Preview Production Build Locally
-
-```bash
-npm run preview
-```
-
-> ⚠️ Always use `npm run preview` (not `npm run dev`) to test PWA and Service Worker behaviour — they do not run in dev mode.
+Always use `npm run preview` when testing offline behaviour, install prompts, or Service Worker updates.
 
 ---
 
 ## Project Structure
 
-```text
-trade-easily/
+```
+TradeEase/
 ├── public/
-│   └── assets/icons/         # PWA icons (PNG + SVG)
+│   └── assets/icons/          # PWA icons (192px, 512px, SVG sources)
 ├── src/
-│   ├── components/           # Reusable UI primitives and shared controls
-│   ├── pages/                # Home, Calculator, Invoice, Ledger, Welcome
-│   ├── styles/               # main.css, components.css, animations.css
-│   └── utils/                # storage, helpers, currency formatting, pdf
-├── vite.config.js            # Vite + PWA plugin config
-└── index.html
+│   ├── App.jsx                # Hash router, lazy page loading, providers
+│   ├── main.jsx               # Entry point, registers Service Worker
+│   ├── components/
+│   │   ├── BackButton.jsx     # Navigation back control
+│   │   ├── BottomNav.jsx      # Tab bar (Home, Converter, Invoice, Ledger)
+│   │   ├── Icons.jsx          # SVG icon set
+│   │   ├── Modal.jsx          # Reusable modal + ModalProvider
+│   │   ├── NumericInput.jsx   # Formatted number input with comma display
+│   │   ├── Toast.jsx          # Toast notification + ToastProvider
+│   │   └── Tooltip.jsx        # Hover/active tooltip
+│   ├── pages/
+│   │   ├── Home.jsx           # Dashboard — rate banner, stats, recent activity
+│   │   ├── Converter.jsx      # Import calculator (multi-step)
+│   │   ├── Invoice.jsx        # Invoice generator
+│   │   ├── Ledger.jsx         # Debt ledger (Oni Gbese)
+│   │   └── WelcomeScreen.jsx  # Onboarding — capture user name
+│   ├── styles/
+│   │   ├── main.css           # CSS variables, reset, layout, typography
+│   │   ├── components.css     # Card, form, button, table, badge styles
+│   │   └── animations.css     # Fade, slide, spin keyframes
+│   └── utils/
+│       ├── storage.js         # LocalStorage CRUD (7 keys)
+│       ├── helpers.js         # Formatters: naira, USD, date, ID generation
+│       ├── currency.js        # USD/NGN rate fetch with offline fallback
+│       └── pdf.js             # PDF document builders (session + invoice)
+├── index.html                 # Vite entry HTML
+├── vite.config.js             # Vite + PWA plugin configuration
+├── capacitor.config.json      # Capacitor native build config
+└── package.json
 ```
 
 ---
 
-## LocalStorage Keys
+## Architecture & Key Quirks
 
-These are all the keys the app reads/writes to your browser storage:
+### Hash-Based Routing
+There is no router library. Routes are driven by `window.location.hash`:
+- `#home` — Dashboard
+- `#converter` — Import calculator
+- `#invoice` — Invoice generator
+- `#ledger` — Debt ledger
 
-| Key                         | Purpose                            |
-| --------------------------- | ---------------------------------- |
-| `tradeease_user`            | User display name                  |
-| `tradeease_dollar_rate`     | Cached USD/NGN exchange rate       |
-| `tradeease_sessions`        | Import calculator sessions         |
-| `tradeease_business`        | Business profile for invoices      |
-| `tradeease_invoices`        | All generated invoices             |
-| `tradeease_invoice_counter` | Sequential invoice number tracker  |
-| `tradeease_debtors`         | Debtor records and payment history |
+Pages are **lazy-loaded** via `React.lazy()` + `Suspense` in `App.jsx`.
+
+### PWA / Service Worker
+- Registered in `main.jsx` via `virtual:pwa-register`
+- **Not active** in `npm run dev` — use `npm run preview`
+- Workbox precaches all JS, CSS, HTML, and font assets
+- USD rate API (`open.er-api.com`) uses a `NetworkFirst` runtime cache with 24-hour expiry
+- Auto-update on new deploy (`registerType: 'autoUpdate'`)
+
+### Styling
+- Plain CSS (3 files) — no CSS-in-JS or Tailwind
+- CSS custom properties for the dark theme:
+  - Background: `#0a0f1d` (primary), `#141a2e` (surface), `#1e2642` (surface-2)
+  - Accent: `#00d394` (green), `#f59e0b` (amber), `#ef4444` (red), `#3b82f6` (blue)
+  - Text: `#ffffff` (primary), `#94a3b8` (secondary), `#64748b` (dim)
+
+### Data Persistence
+All 7 LocalStorage keys use the `tradeease_` prefix:
+
+| Key | Purpose |
+|-----|---------|
+| `tradeease_user` | User display name |
+| `tradeease_dollar_rate` | Cached USD/NGN exchange rate (with date) |
+| `tradeease_sessions` | Import calculator sessions (array) |
+| `tradeease_business` | Business profile for invoices |
+| `tradeease_invoices` | All generated invoices (array) |
+| `tradeease_invoice_counter` | Auto-incrementing invoice number |
+| `tradeease_debtors` | Debtor records with payment history |
+
+### External API
+- `https://open.er-api.com/v6/latest/USD` — live USD/NGN rate
+- Falls back to cached rate when offline or on fetch failure
+- User can also enter the rate manually in the calculator
+
+---
+
+## Scripts
+
+| Command | Description |
+|---------|------------|
+| `npm run dev` | Start Vite dev server (no PWA) |
+| `npm run build` | Production build → `dist/` |
+| `npm run preview` | Serve production build locally (PWA active) |
+| `npm run cap:sync` | Sync web build to Capacitor native projects |
+| `npm run cap:ios` | Open iOS project in Xcode |
+| `npm run cap:android` | Open Android project in Android Studio |
 
 ---
 
@@ -147,59 +190,46 @@ These are all the keys the app reads/writes to your browser storage:
 
 TradeEase is a static app — deploy the `dist/` folder to any static host.
 
-### Recommended Hosts (Free Tier)
-
-| Host                 | Command / Notes                                    |
-| -------------------- | -------------------------------------------------- |
-| **Netlify**          | Drag & drop `dist/` or connect GitHub repo         |
-| **Vercel**           | `vercel --prod` or auto-deploy from GitHub         |
-| **GitHub Pages**     | Set build output to `dist/` in workflow            |
-| **Cloudflare Pages** | Connect repo, set build command to `npm run build` |
-
-### Push to GitHub First
-
-```bash
-git init
-git add .
-git commit -m "feat: tradeease v1"
-git branch -M main
-git remote add origin https://github.com/<your-username>/trade-easily.git
-git push -u origin main
-```
+### Recommended Hosts
+- **Netlify** — drag `dist/` or connect GitHub repo
+- **Vercel** — `vercel --prod` or auto-deploy from GitHub
+- **Cloudflare Pages** — connect repo, build command: `npm run build`, output: `dist/`
+- **GitHub Pages** — use a deploy workflow with output set to `dist/`
 
 ---
 
-## Optional: Native Mobile Build (Capacitor)
+## Native Mobile Build (Capacitor)
 
-To package as a native Android or iOS app:
+Package as a native Android or iOS app:
 
 ```bash
-npm run cap:sync      # sync web assets to native projects
-npm run cap:android   # open Android Studio
-npm run cap:ios       # open Xcode
+npm run cap:sync      # sync web build to native projects
+npm run cap:android   # opens Android Studio
+npm run cap:ios       # opens Xcode
 ```
+
+Requires Android Studio / Xcode to be installed on your machine.
 
 ---
 
-## Known Limitations (V1)
+## Known Limitations
 
-- **No cloud sync** — data is stored locally only; clearing browser data will erase it
-- **No multi-device support** — each device has its own independent data
-- **Live dollar rate** requires internet; the app falls back to a cached or manually entered rate when offline
-- **PDF rendering** depends on bundled fonts and browser behavior — tested on Chrome/Edge
+- **No cloud sync** — data is local only; clearing browser storage will erase it
+- **No multi-device** — each device maintains its own independent data
+- **Live rate requires internet** — falls back to cached or manual entry when offline
+- **No test suite** — the project currently has no tests
+- **PDF rendering** depends on browser font support (tested on Chrome / Edge)
 
 ---
 
 ## Contributing
 
-Contributions are welcome! If you're fixing a bug or adding a feature:
+Contributions are welcome. Please keep the **local-first, no-backend** principle intact.
 
 1. Fork the repo
 2. Create a branch: `git checkout -b feat/your-feature`
-3. Commit your changes: `git commit -m "feat: describe your change"`
+3. Commit: `git commit -m "feat: describe your change"`
 4. Push and open a Pull Request
-
-Please keep the **local-first, no-backend** principle intact.
 
 ---
 
