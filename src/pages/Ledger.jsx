@@ -89,13 +89,14 @@ export default function Ledger({ onNavigate }) {
     return copy.sort((a, b) => getDebtorSummary(b).outstanding - getDebtorSummary(a).outstanding);
   }, [debtors, sortBy]);
 
-  const { totalOutstanding, totalOverdue, overdueCount } = debtors.reduce((acc, debtor) => {
+  const { totalOutstanding, totalOverdue, overdueCount, owingCount } = debtors.reduce((acc, debtor) => {
     const summary = getDebtorSummary(debtor);
     acc.totalOutstanding += summary.outstanding;
+    if (summary.outstanding > 0) acc.owingCount += 1;
     acc.totalOverdue += summary.overdueAmount;
     if (summary.isOverdue) acc.overdueCount += 1;
     return acc;
-  }, { totalOutstanding: 0, totalOverdue: 0, overdueCount: 0 });
+  }, { totalOutstanding: 0, totalOverdue: 0, overdueCount: 0, owingCount: 0 });
 
   const persist = (nextDebtors) => {
     setDebtors(nextDebtors);
@@ -321,7 +322,7 @@ export default function Ledger({ onNavigate }) {
 
         <section className="card" style={{ borderColor: `rgba(var(--${totalOverdue ? 'red' : totalOutstanding ? 'amber' : 'green'}-rgb), 0.35)` }}>
           <h3 style={{ color: totalOutstanding ? 'var(--accent-amber)' : 'var(--accent-green)', fontSize: '1.9rem' }}><AnimatedNaira value={totalOutstanding} duration={900} /></h3>
-          <small className="muted">{totalOutstanding ? `Owed to you across ${debtors.length} people` : "You're all clear! No outstanding debts."}</small>
+          <small className="muted">{totalOutstanding ? `Owed to you across ${owingCount} ${owingCount === 1 ? 'person' : 'people'}` : "You're all clear! No outstanding debts."}</small>
           {totalOverdue > 0 ? (
             <small style={{ display: 'block', marginTop: 4, color: 'var(--accent-red)', fontWeight: 600 }}>
               {formatNaira(totalOverdue)} overdue from {overdueCount} {overdueCount === 1 ? 'person' : 'people'}
