@@ -98,3 +98,185 @@
 .modal-sheet {
   animation: modal-slide-up 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* ------------------------------------------------------------------
+ * Motion layer. Everything here is decorative: entrances use fill-mode
+ * "backwards" so that once finished they stop overriding transform (hover
+ * lifts, press scales keep working) and content ends fully visible, and
+ * it all switches off under prefers-reduced-motion at the bottom.
+ * ------------------------------------------------------------------ */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Children enter one after another. Use on containers with no fixed-position children. */
+.stagger > * {
+  animation: rise-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.stagger > :nth-child(1) { animation-delay: 0ms; }
+.stagger > :nth-child(2) { animation-delay: 50ms; }
+.stagger > :nth-child(3) { animation-delay: 100ms; }
+.stagger > :nth-child(4) { animation-delay: 150ms; }
+.stagger > :nth-child(5) { animation-delay: 200ms; }
+.stagger > :nth-child(6) { animation-delay: 250ms; }
+.stagger > :nth-child(7) { animation-delay: 300ms; }
+.stagger > :nth-child(8) { animation-delay: 350ms; }
+.stagger > :nth-child(n + 9) { animation-delay: 400ms; }
+
+/* Single element entrance; set --d (0, 1, 2…) inline to stagger by index. */
+.rise {
+  animation: rise-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(min(var(--d, 0), 8) * 55ms);
+}
+
+/* Progress bars fill from empty on first paint, then glide on updates. */
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.progress > span {
+  transform-origin: left center;
+  animation: bar-grow 900ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards;
+  transition: width 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Overdue badge: slow attention ring. */
+@keyframes overdue-ring {
+  0% { box-shadow: 0 0 0 0 rgba(var(--red-rgb), 0.45); }
+  70% { box-shadow: 0 0 0 7px rgba(var(--red-rgb), 0); }
+  100% { box-shadow: 0 0 0 0 rgba(var(--red-rgb), 0); }
+}
+
+.badge.overdue {
+  animation: overdue-ring 2.4s ease-out infinite;
+}
+
+/* Install card: a light sweep every few seconds. */
+@keyframes shine-sweep {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  18%, 100% { transform: translateX(320%) skewX(-18deg); }
+}
+
+.install-card {
+  animation: rise-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.install-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(var(--green-rgb), 0.16), transparent);
+  animation: shine-sweep 6s ease-in-out 1.2s infinite;
+}
+
+/* Small "pop" for icons that change state (theme toggle, active nav tab). */
+@keyframes icon-pop {
+  0% { transform: scale(0.6) rotate(-90deg); opacity: 0; }
+  60% { transform: scale(1.12) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes nav-bounce {
+  0% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-4px) scale(1.12); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.spin-in {
+  display: grid;
+  place-items: center;
+  animation: icon-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.bottom-nav button.active .nav-icon {
+  animation: nav-bounce 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Floating + button pops in after the page settles. */
+@keyframes fab-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.fab {
+  animation: fab-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms backwards;
+}
+
+/* Toasts: slight scale for a livelier entrance (overrides toastIn above). */
+@keyframes toast-pop {
+  from { transform: translateY(12px) scale(0.94); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.toast {
+  animation: toast-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Confetti burst (see utils/celebrate.js). Pieces get --x, --y, --r inline. */
+.confetti {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  width: 0;
+  height: 0;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  animation: confetti-burst 1200ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes confetti-burst {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.6);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.6)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--x) * 1.1), calc(var(--y) + 160px)) rotate(var(--r)) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* Respect the phone's "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .rate-dot,
+  .rate-dot.warn,
+  .install-card::after {
+    animation: none !important;
+  }
+
+  .confetti {
+    display: none;
+  }
+}

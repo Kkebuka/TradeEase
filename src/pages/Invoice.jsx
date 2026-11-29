@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import AnimatedNaira from "../components/AnimatedNaira";
 import BackButton from "../components/BackButton";
 import { TrashIcon } from "../components/Icons";
 import { useModal } from "../components/Modal";
@@ -380,7 +381,7 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
             <div className="row-between">
               <span>Grand Total</span>
               <strong style={{ color: "var(--accent-green)", fontSize: 22 }}>
-                {formatNaira(totals.grandTotal)}
+                <AnimatedNaira value={totals.grandTotal} duration={350} />
               </strong>
             </div>
           </section>

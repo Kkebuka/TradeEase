@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import AnimatedNaira from "../components/AnimatedNaira";
 import BackButton from "../components/BackButton";
 import { EditIcon, TrashIcon } from "../components/Icons";
 import NumericInput from "../components/NumericInput";
@@ -545,13 +546,13 @@ export default function Converter({ user, onNavigate, editSessionId }) {
           <div className="row-between">
             <span>Total Carton Cost</span>
             <strong className="money">
-              {formatNaira(previewResult.totalCartonCost)}
+              <AnimatedNaira value={previewResult.totalCartonCost} />
             </strong>
           </div>
           <div className="row-between">
             <span>Cost per Piece</span>
             <strong className="money">
-              {formatNaira(previewResult.costPerPiece)}
+              <AnimatedNaira value={previewResult.costPerPiece} />
             </strong>
           </div>
 
@@ -594,7 +595,7 @@ export default function Converter({ user, onNavigate, editSessionId }) {
                 </small>
                 <small className="muted">
                   Profit for carton(s):{" "}
-                  {formatNaira(computedPricing.profitPerCarton)}
+                  <AnimatedNaira value={computedPricing.profitPerCarton} duration={400} />
                 </small>
               </div>
             ) : (

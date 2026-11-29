@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import AnimatedNaira from '../components/AnimatedNaira';
 import { buildDemoSession } from '../utils/calculator';
 import { formatNaira } from '../utils/helpers';
 import { getSessions, saveSession, saveUser } from '../utils/storage';
@@ -24,7 +25,7 @@ export default function WelcomeScreen({ onDone }) {
 
   return (
     <main className="stack page-anim-enter" style={{ paddingTop: 22 }}>
-      <section className="card stack" style={{ gap: 18 }}>
+      <section className="card stack stagger" style={{ gap: 18 }}>
         <div>
           <h1 className="brand brand-wordmark">
             Trade<span className="accent">Ease</span>
@@ -44,13 +45,13 @@ export default function WelcomeScreen({ onDone }) {
             <span>Landed cost</span>
             <span>Profit/carton</span>
           </div>
-          {demo.items.map((item) => (
-            <div key={item.id} className="demo-preview-row">
+          {demo.items.map((item, index) => (
+            <div key={item.id} className="demo-preview-row rise" style={{ '--d': index + 3 }}>
               <span>
                 {item.itemName} <span className="muted">({item.quantityPerCarton})</span>
               </span>
               <span>{formatNaira(item.result.costPerPiece)}/pc</span>
-              <span className="profit">{formatNaira(item.pricing.profitPerCarton)}</span>
+              <span className="profit"><AnimatedNaira value={item.pricing.profitPerCarton} duration={1100} /></span>
             </div>
           ))}
           <small className="muted">

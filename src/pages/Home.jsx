@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import AnimatedNaira from '../components/AnimatedNaira';
 import { BoxIcon, CloseIcon, DownloadIcon, LedgerIcon, MoonIcon, ReceiptIcon, SunIcon } from '../components/Icons';
 import { useModal } from '../components/Modal';
 import NumericInput from '../components/NumericInput';
@@ -45,7 +46,8 @@ function ThemeToggle() {
   const next = resolved === 'light' ? 'dark' : 'light';
   return (
     <button className="icon-button" onClick={() => setThemePref(next)} aria-label={`Switch to ${next} mode`}>
-      {resolved === 'light' ? <MoonIcon /> : <SunIcon />}
+      {/* keyed so the icon re-mounts and pops in on every switch */}
+      <span key={resolved} className="spin-in">{resolved === 'light' ? <MoonIcon /> : <SunIcon />}</span>
     </button>
   );
 }
@@ -104,7 +106,7 @@ function RateBanner({ rateInfo, onTap }) {
       <div className="rate-left">
         <span className={`rate-dot ${isLive ? '' : 'warn'}`} />
         <strong style={{ color: isLive ? 'var(--accent-green)' : 'var(--accent-amber)' }}>
-          $1 = {formatNaira(rateInfo.rate)}
+          $1 = <AnimatedNaira value={rateInfo.rate} duration={900} />
         </strong>
       </div>
       <small style={{ color: isLive ? 'var(--accent-green)' : 'var(--accent-amber)', fontWeight: 600 }}>
@@ -210,7 +212,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
   };
 
   return (
-    <main className="stack page-anim-enter home-stack">
+    <main className="stack page-anim-enter home-stack stagger">
       <header className="page-header">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <h1 className="brand brand-wordmark">
@@ -248,8 +250,8 @@ export default function Home({ user, onNavigate, onUserChange }) {
           <div className="row-between">
             <div className="title">Oni Gbese</div>
             {overdueTotal > 0
-              ? <span className="badge overdue">{formatNaira(overdueTotal)} overdue</span>
-              : debtTotal > 0 ? <span className="badge owed">{formatNaira(debtTotal)} owed</span> : null}
+              ? <span className="badge overdue"><AnimatedNaira value={overdueTotal} /> overdue</span>
+              : debtTotal > 0 ? <span className="badge owed"><AnimatedNaira value={debtTotal} /> owed</span> : null}
           </div>
           <small className="subtitle">Track who owes you money</small>
         </div>
@@ -276,7 +278,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
           </div>
         </div>
         
-        <div className="history-list">
+        <div className="history-list stagger" key={activeTab}>
           {(() => {
             const list = activeTab === 'recent' ? combinedHistory.slice(0, 3) : combinedHistory;
             if (!list.length) {

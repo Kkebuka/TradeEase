@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
+import AnimatedNaira from '../components/AnimatedNaira';
 import BackButton from '../components/BackButton';
 import { useModal } from '../components/Modal';
 import NumericInput from '../components/NumericInput';
 import { useToast } from '../components/Toast';
 import { formatDate, formatNaira, formatShortDate, generateId, shareSignature } from '../utils/helpers';
 import { formatDueDate, getDebtorSummary, todayKey } from '../utils/ledger';
+import { celebrate } from '../utils/motion';
 import { getBusinessProfile, getDebtors, saveDebtors } from '../utils/storage';
 
 // Optional due-date field used by the "add debt" sheets. Returns an error message or ''.
@@ -184,7 +186,12 @@ export default function Ledger({ onNavigate }) {
                 return { ...nextRow, isPaid: getDebtorSummary(nextRow).outstanding <= 0 };
               });
               persist(nextDebtors);
-              showToast('Payment recorded ✓');
+              if (amount >= summary.outstanding) {
+                celebrate();
+                showToast(`🎉 ${debtor.name} has paid in full`);
+              } else {
+                showToast('Payment recorded ✓');
+              }
               closeModal();
             }}
           >
@@ -272,7 +279,8 @@ export default function Ledger({ onNavigate }) {
               isPaid: true
             } : row);
             persist(nextDebtors);
-            showToast(`${debtor.name} marked as paid ✓`);
+            celebrate();
+            showToast(`🎉 ${debtor.name} marked as paid`);
             closeModal();
           }}
         >
@@ -312,7 +320,7 @@ export default function Ledger({ onNavigate }) {
         </header>
 
         <section className="card" style={{ borderColor: `rgba(var(--${totalOverdue ? 'red' : totalOutstanding ? 'amber' : 'green'}-rgb), 0.35)` }}>
-          <h3 style={{ color: totalOutstanding ? 'var(--accent-amber)' : 'var(--accent-green)', fontSize: '1.9rem' }}>{formatNaira(totalOutstanding)}</h3>
+          <h3 style={{ color: totalOutstanding ? 'var(--accent-amber)' : 'var(--accent-green)', fontSize: '1.9rem' }}><AnimatedNaira value={totalOutstanding} duration={900} /></h3>
           <small className="muted">{totalOutstanding ? `Owed to you across ${debtors.length} people` : "You're all clear! No outstanding debts."}</small>
           {totalOverdue > 0 ? (
             <small style={{ display: 'block', marginTop: 4, color: 'var(--accent-red)', fontWeight: 600 }}>
@@ -327,10 +335,10 @@ export default function Ledger({ onNavigate }) {
           <button className="btn btn-secondary" style={{ width: 'auto', minHeight: 40, padding: '8px 12px' }} onClick={() => setSortBy('name')}>Name A-Z</button>
         </section>
 
-        {sortedDebtors.length ? sortedDebtors.map((debtor) => {
+        {sortedDebtors.length ? sortedDebtors.map((debtor, index) => {
           const summary = getDebtorSummary(debtor);
           return (
-            <button key={debtor.id} className="card" style={{ textAlign: 'left' }} onClick={() => setActiveDebtorId(debtor.id)}>
+            <button key={debtor.id} className="card rise" style={{ textAlign: 'left', '--d': index }} onClick={() => setActiveDebtorId(debtor.id)}>
               <div className="row-between"><strong>{debtor.name}</strong>{debtor.isPaid ? <span className="badge live">PAID</span> : <strong style={{ color: summary.isOverdue ? 'var(--accent-red)' : 'var(--accent-amber)' }}>{formatNaira(summary.outstanding)}</strong>}</div>
               <div className="row-between">
                 <small className="muted">{debtor.payments.length ? `Paid ${formatNaira(debtor.payments[debtor.payments.length - 1].amount)} · ${formatShortDate(debtor.payments[debtor.payments.length - 1].date)}` : 'No payment yet'}</small>
@@ -368,7 +376,7 @@ export default function Ledger({ onNavigate }) {
       <section className="card stack">
         <div className="row-between"><span>Total Debt</span><strong>{formatNaira(summary.totalDebt)}</strong></div>
         <div className="row-between"><span>Total Paid</span><strong>{formatNaira(summary.totalPaid)}</strong></div>
-        <div className="row-between"><span>Outstanding</span><strong style={{ color: summary.outstanding > 0 ? 'var(--accent-amber)' : 'var(--accent-green)' }}>{formatNaira(summary.outstanding)}</strong></div>
+        <div className="row-between"><span>Outstanding</span><strong style={{ color: summary.outstanding > 0 ? 'var(--accent-amber)' : 'var(--accent-green)' }}><AnimatedNaira value={summary.outstanding} /></strong></div>
         {summary.isOverdue ? (
           <div className="row-between">
             <span style={{ color: 'var(--accent-red)' }}>Overdue · was due {formatDueDate(summary.overdueSince)}</span>
