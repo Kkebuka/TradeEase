@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import AnimatedNaira from "../components/AnimatedNaira";
 import BackButton from "../components/BackButton";
 import { EditIcon, TrashIcon } from "../components/Icons";
 import NumericInput from "../components/NumericInput";
@@ -7,57 +8,8 @@ import { useModal } from "../components/Modal";
 import { useToast } from "../components/Toast";
 import { exportSessionPdf } from "../utils/pdf";
 import { formatDate, formatNaira, generateId } from "../utils/helpers";
-import { createSessionSkeleton, saveSession, getSessions } from "../utils/storage";
-
-function calculateItem(constants, product) {
-  const { dollarRate, freightUSD, clearingNGN, containerCBM } = constants;
-  const { cartonPriceUSD, quantityPerCarton, cartonCBM } = product;
-
-  const goodsValueNGN = cartonPriceUSD * dollarRate;
-  const freightNGN = (cartonCBM / containerCBM) * freightUSD * dollarRate;
-  const clearingPerCarton = (cartonCBM / containerCBM) * clearingNGN;
-  const totalCartonCost = goodsValueNGN + freightNGN + clearingPerCarton;
-  const costPerPiece = totalCartonCost / quantityPerCarton;
-
-  return {
-    goodsValueNGN,
-    freightNGN,
-    clearingPerCarton,
-    totalCartonCost,
-    costPerPiece,
-  };
-}
-function recalculateSessionItems(constants, items) {
-  return items.map(item => {
-    const result = calculateItem(
-      {
-        dollarRate: Number(constants.dollarRate),
-        freightUSD: Number(constants.freightUSD),
-        clearingNGN: Number(constants.clearingNGN),
-        containerCBM: Number(constants.containerCBM),
-      },
-      item
-    );
-    
-    const sellingPricePerPiece = item.pricing?.sellingPricePerPiece || 0;
-    const quantityPerCarton = item.quantityPerCarton || 0;
-    const sellingPricePerCarton = sellingPricePerPiece * quantityPerCarton;
-    const profitPerPiece = sellingPricePerPiece - result.costPerPiece;
-    const profitPerCarton = sellingPricePerCarton - result.totalCartonCost;
-    
-    return {
-      ...item,
-      result,
-      pricing: {
-        ...item.pricing,
-        sellingPricePerPiece,
-        sellingPricePerCarton,
-        profitPerPiece,
-        profitPerCarton
-      }
-    };
-  });
-}
+import { calculateItem, recalculateSessionItems } from "../utils/calculator";
+import { createSessionSkeleton, deleteSession, saveSession, getSessions } from "../utils/storage";
 
 export default function Converter({ user, onNavigate, editSessionId }) {
   const { openModal } = useModal();
@@ -85,6 +37,8 @@ export default function Converter({ user, onNavigate, editSessionId }) {
     cartonCBM: "",
   });
   const [previewResult, setPreviewResult] = useState(null);
+  // Set while an existing item is being edited; null when adding a new one.
+  const [editingItemId, setEditingItemId] = useState(null);
   const [profitPrice, setProfitPrice] = useState("");
   const [errors, setErrors] = useState({});
   const hasProgress =
@@ -274,27 +228,30 @@ export default function Converter({ user, onNavigate, editSessionId }) {
     });
     setProfitPrice(item.pricing?.sellingPricePerPiece || "");
     setPreviewResult(item.result);
+    setErrors({});
+    setEditingItemId(item.id);
     setStep(4);
-    openModal(({ closeModal: close }) => (
-      <div className="stack">
-        <h3>Update this item?</h3>
-        <button
-          className="btn btn-primary"
-          onClick={() => {
-            const saved = addOrUpdateItem(item.id);
-            if (!saved) return;
-            close();
-            setStep(5);
-            showToast("Item updated ✓");
-          }}
-        >
-          Save Update
-        </button>
-        <button className="btn btn-secondary" onClick={close}>
-          Cancel
-        </button>
-      </div>
-    ));
+  };
+
+  const resetProductForm = () => {
+    setProduct({ itemName: "", cartonPriceUSD: "", quantityPerCarton: "", cartonCBM: "" });
+    setProfitPrice("");
+    setPreviewResult(null);
+    setErrors({});
+  };
+
+  const cancelEdit = () => {
+    setEditingItemId(null);
+    resetProductForm();
+    setStep(5);
+  };
+
+  const saveEdit = () => {
+    const saved = addOrUpdateItem(editingItemId);
+    if (!saved) return;
+    setEditingItemId(null);
+    setStep(5);
+    showToast("Item updated ✓");
   };
 
   const openPreviewConfirmation = () => {
@@ -352,6 +309,10 @@ export default function Converter({ user, onNavigate, editSessionId }) {
   };
 
   const handleBack = () => {
+    if (editingItemId && (step === 3 || step === 4)) {
+      cancelEdit();
+      return;
+    }
     if (step === 5) {
       if (editSessionId) {
         onNavigate("home");
@@ -523,7 +484,7 @@ export default function Converter({ user, onNavigate, editSessionId }) {
             </small>
           </div>
           <section className="card stack">
-            <h3>Add Product</h3>
+            <h3>{editingItemId ? "Edit Product" : "Add Product"}</h3>
             {[
               [
                 "itemName",
@@ -594,13 +555,13 @@ export default function Converter({ user, onNavigate, editSessionId }) {
           <div className="row-between">
             <span>Total Carton Cost</span>
             <strong className="money">
-              {formatNaira(previewResult.totalCartonCost)}
+              <AnimatedNaira value={previewResult.totalCartonCost} />
             </strong>
           </div>
           <div className="row-between">
             <span>Cost per Piece</span>
             <strong className="money">
-              {formatNaira(previewResult.costPerPiece)}
+              <AnimatedNaira value={previewResult.costPerPiece} />
             </strong>
           </div>
 
@@ -643,7 +604,7 @@ export default function Converter({ user, onNavigate, editSessionId }) {
                 </small>
                 <small className="muted">
                   Profit for carton(s):{" "}
-                  {formatNaira(computedPricing.profitPerCarton)}
+                  <AnimatedNaira value={computedPricing.profitPerCarton} duration={400} />
                 </small>
               </div>
             ) : (
@@ -653,32 +614,64 @@ export default function Converter({ user, onNavigate, editSessionId }) {
             )}
           </section>
 
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              const saved = addOrUpdateItem();
-              if (!saved) return;
-              showToast("Item added ✓");
-              setStep(3);
-            }}
-          >
-            Add Another Item
-          </button>
-          <button
-            className="btn btn-secondary"
-            onClick={() => {
-              const saved = addOrUpdateItem();
-              if (!saved) return;
-              openPreviewConfirmation();
-            }}
-          >
-            Preview All Items →
-          </button>
+          {editingItemId ? (
+            <>
+              <button className="btn btn-primary" onClick={saveEdit}>
+                Save Changes
+              </button>
+              <button className="btn btn-secondary" onClick={cancelEdit}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  const saved = addOrUpdateItem();
+                  if (!saved) return;
+                  showToast("Item added ✓");
+                  setStep(3);
+                }}
+              >
+                Add Another Item
+              </button>
+              <button
+                className="btn btn-secondary"
+                onClick={() => {
+                  const saved = addOrUpdateItem();
+                  if (!saved) return;
+                  openPreviewConfirmation();
+                }}
+              >
+                Preview All Items →
+              </button>
+            </>
+          )}
         </section>
       ) : null}
 
       {step === 5 ? (
         <section className="card stack">
+          {session.isDemo ? (
+            <div className="demo-banner">
+              <small>
+                <strong>This is a sample shipment.</strong> Tap a product's edit button to see
+                how cost per piece and profit change. Remove it when you're ready to add your own.
+              </small>
+              <button
+                className="btn btn-secondary"
+                style={{ minHeight: 40 }}
+                onClick={() => {
+                  deleteSession(session.id);
+                  showToast("Sample removed", "warning");
+                  onNavigate("home");
+                }}
+              >
+                Remove sample
+              </button>
+            </div>
+          ) : null}
           <div className="row-between">
             <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <h3 style={{ fontSize: '1.25rem' }}>{session.name || "Calculation Details"}</h3>
@@ -734,11 +727,14 @@ export default function Converter({ user, onNavigate, editSessionId }) {
                     </button>
                   </div>
                 </div>
-                <small className="muted">
+                <small className="muted" style={{ display: "block" }}>
+                  {Number(item.quantityPerCarton) > 0
+                    ? `${Number(item.quantityPerCarton).toLocaleString("en-US")} pcs/carton · `
+                    : ""}
                   Cost/Carton: {formatNaira(item.result.totalCartonCost)} ·
                   Cost/Piece: {formatNaira(item.result.costPerPiece)}
                 </small>
-                <small className="muted">
+                <small className="muted" style={{ display: "block" }}>
                   Selling/Carton:{" "}
                   {formatNaira(item.pricing?.sellingPricePerCarton || 0)} ·
                   Profit/Carton:{" "}

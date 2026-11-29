@@ -1,11 +1,90 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BoxIcon, LedgerIcon, ReceiptIcon } from '../components/Icons';
+import AnimatedNaira from '../components/AnimatedNaira';
+import { BoxIcon, CloseIcon, DownloadIcon, LedgerIcon, MoonIcon, ReceiptIcon, SunIcon } from '../components/Icons';
 import { useModal } from '../components/Modal';
 import NumericInput from '../components/NumericInput';
 import { useToast } from '../components/Toast';
 import { fetchDollarRate } from '../utils/currency';
 import { formatDate, formatNaira } from '../utils/helpers';
+import { dismissInstall, promptInstall, useInstallMode } from '../utils/install';
+import { getDebtorSummary } from '../utils/ledger';
 import { getDebtors, getInvoices, getSessions, saveUser } from '../utils/storage';
+import { setThemePref, useTheme } from '../utils/theme';
+
+const THEME_OPTIONS = [
+  { value: 'system', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' }
+];
+
+function ThemePicker() {
+  const { pref } = useTheme();
+  return (
+    <div className="field">
+      <label className="field-label">Appearance</label>
+      <div className="history-tabs theme-picker" role="radiogroup" aria-label="Appearance">
+        {THEME_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={pref === option.value}
+            className={`history-tab-btn ${pref === option.value ? 'active' : ''}`}
+            onClick={() => setThemePref(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <small className="muted">Light is easier to read outdoors. Auto follows your phone.</small>
+    </div>
+  );
+}
+
+function ThemeToggle() {
+  const { resolved } = useTheme();
+  const next = resolved === 'light' ? 'dark' : 'light';
+  return (
+    <button className="icon-button" onClick={() => setThemePref(next)} aria-label={`Switch to ${next} mode`}>
+      {/* keyed so the icon re-mounts and pops in on every switch */}
+      <span key={resolved} className="spin-in">{resolved === 'light' ? <MoonIcon /> : <SunIcon />}</span>
+    </button>
+  );
+}
+
+function InstallCard() {
+  const mode = useInstallMode();
+  const { showToast } = useToast();
+  if (!mode) return null;
+
+  return (
+    <section className="card install-card">
+      <span className="icon-chip"><DownloadIcon /></span>
+      <div className="grow">
+        <div className="title">Install TradeEase</div>
+        <small className="subtitle">
+          {mode === 'ios'
+            ? <>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</>
+            : 'Opens like an app and works without data.'}
+        </small>
+      </div>
+      {mode === 'prompt' ? (
+        <button
+          className="btn btn-primary install-btn"
+          onClick={async () => {
+            const outcome = await promptInstall();
+            if (outcome === 'accepted') showToast('TradeEase installed ✓');
+          }}
+        >
+          Install
+        </button>
+      ) : null}
+      <button className="icon-button small" onClick={dismissInstall} aria-label="Hide install tip">
+        <CloseIcon />
+      </button>
+    </section>
+  );
+}
 
 function RateBanner({ rateInfo, onTap }) {
   if (!rateInfo?.rate) {
@@ -27,7 +106,7 @@ function RateBanner({ rateInfo, onTap }) {
       <div className="rate-left">
         <span className={`rate-dot ${isLive ? '' : 'warn'}`} />
         <strong style={{ color: isLive ? 'var(--accent-green)' : 'var(--accent-amber)' }}>
-          $1 = {formatNaira(rateInfo.rate)}
+          $1 = <AnimatedNaira value={rateInfo.rate} duration={900} />
         </strong>
       </div>
       <small style={{ color: isLive ? 'var(--accent-green)' : 'var(--accent-amber)', fontWeight: 600 }}>
@@ -48,11 +127,12 @@ export default function Home({ user, onNavigate, onUserChange }) {
   }, []);
 
   const debtors = getDebtors();
-  const debtTotal = debtors.reduce((sum, debtor) => {
-    const totalDebt = debtor.debts.reduce((acc, row) => acc + Number(row.amount), 0);
-    const totalPaid = debtor.payments.reduce((acc, row) => acc + Number(row.amount), 0);
-    return sum + (totalDebt - totalPaid);
-  }, 0);
+  const { debtTotal, overdueTotal } = debtors.reduce((acc, debtor) => {
+    const summary = getDebtorSummary(debtor);
+    acc.debtTotal += summary.outstanding;
+    acc.overdueTotal += summary.overdueAmount;
+    return acc;
+  }, { debtTotal: 0, overdueTotal: 0 });
 
   const combinedHistory = useMemo(() => {
     const sessionEvents = getSessions().map((session) => {
@@ -62,6 +142,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
         type: 'calculation',
         date: new Date(session.createdAt),
         title: session.name || 'Import Calculation',
+        isDemo: !!session.isDemo,
         amount: totalAmount,
         meta: `${session.items?.length || 0} product${session.items?.length === 1 ? '' : 's'} · Rate: ₦${session.constants?.dollarRate || '0'}`
       };
@@ -112,6 +193,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
           <label className="field-label">Your name</label>
           <input className="field-input" defaultValue={user.name} onChange={(e) => { nextName = e.target.value; }} />
         </div>
+        <ThemePicker />
         <button
           className="btn btn-primary"
           onClick={() => {
@@ -130,7 +212,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
   };
 
   return (
-    <main className="stack page-anim-enter home-stack">
+    <main className="stack page-anim-enter home-stack stagger">
       <header className="page-header">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <h1 className="brand brand-wordmark">
@@ -138,7 +220,10 @@ export default function Home({ user, onNavigate, onUserChange }) {
           </h1>
           <small className="muted">Welcome back, {user.name}</small>
         </div>
-        <button className="avatar" onClick={openSettings} aria-label="Settings">{user.name.charAt(0).toUpperCase()}</button>
+        <div className="row" style={{ gap: 8 }}>
+          <ThemeToggle />
+          <button className="avatar" onClick={openSettings} aria-label="Settings">{user.name.charAt(0).toUpperCase()}</button>
+        </div>
       </header>
 
       <RateBanner rateInfo={rateInfo} onTap={openRateInfo} />
@@ -164,11 +249,15 @@ export default function Home({ user, onNavigate, onUserChange }) {
         <div className="grow">
           <div className="row-between">
             <div className="title">Oni Gbese</div>
-            {debtTotal > 0 ? <span className="badge" style={{ color: 'var(--accent-red)', borderColor: 'var(--accent-red)' }}>{formatNaira(debtTotal)} owed</span> : null}
+            {overdueTotal > 0
+              ? <span className="badge overdue"><AnimatedNaira value={overdueTotal} /> overdue</span>
+              : debtTotal > 0 ? <span className="badge owed"><AnimatedNaira value={debtTotal} /> owed</span> : null}
           </div>
           <small className="subtitle">Track who owes you money</small>
         </div>
       </button>
+
+      <InstallCard />
 
       <section className="history-tabs-container">
         <div className="history-header">
@@ -189,7 +278,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
           </div>
         </div>
         
-        <div className="history-list">
+        <div className="history-list stagger" key={activeTab}>
           {(() => {
             const list = activeTab === 'recent' ? combinedHistory.slice(0, 3) : combinedHistory;
             if (!list.length) {
@@ -212,7 +301,10 @@ export default function Home({ user, onNavigate, onUserChange }) {
                 </span>
                 <div className="history-item-info">
                   <div className="row-between">
-                    <strong className="history-item-title">{item.title}</strong>
+                    <span className="history-title-row">
+                      <strong className="history-item-title">{item.title}</strong>
+                      {item.isDemo ? <span className="tag">Sample</span> : null}
+                    </span>
                     <strong className="history-item-amount">{formatNaira(item.amount)}</strong>
                   </div>
                   <div className="row-between" style={{ marginTop: 2 }}>
