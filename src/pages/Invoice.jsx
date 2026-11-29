@@ -5,7 +5,7 @@ import { useModal } from "../components/Modal";
 import NumericInput from "../components/NumericInput";
 import { useToast } from "../components/Toast";
 import { exportInvoiceDetailedPdf, exportInvoicePdf } from "../utils/pdf";
-import { formatDate, formatNaira, generateId } from "../utils/helpers";
+import { formatDate, formatNaira, generateId, shareSignature } from "../utils/helpers";
 import {
   createInvoiceSkeleton,
   deleteInvoice,
@@ -158,7 +158,7 @@ export default function Invoice({ onNavigate, editInvoiceId }) {
 
   const sharePdf = (row) => {
     exportInvoicePdf(row, business);
-    const message = `Invoice ${row.invoiceNumber} for ${row.customerName} · ${formatNaira(row.grandTotal)}`;
+    const message = `Invoice ${row.invoiceNumber} for ${row.customerName} · ${formatNaira(row.grandTotal)}\n\n${shareSignature()}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
   };
 

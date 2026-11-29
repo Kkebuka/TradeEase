@@ -3,7 +3,7 @@ import BackButton from '../components/BackButton';
 import { useModal } from '../components/Modal';
 import NumericInput from '../components/NumericInput';
 import { useToast } from '../components/Toast';
-import { formatDate, formatNaira, formatShortDate, generateId } from '../utils/helpers';
+import { formatDate, formatNaira, formatShortDate, generateId, shareSignature } from '../utils/helpers';
 import { formatDueDate, getDebtorSummary, todayKey } from '../utils/ledger';
 import { getBusinessProfile, getDebtors, saveDebtors } from '../utils/storage';
 
@@ -248,7 +248,7 @@ export default function Ledger({ onNavigate }) {
       ? debtor.payments.map((p) => `  • ${formatDate(p.date)}: -${formatNaira(p.amount)}${p.note ? ` (${p.note})` : ''}`).join('\n')
       : '  • No payments recorded yet';
 
-    const message = `━━━━━━━━━━━━━━━━━━━━━━━━\n🏪 *${businessName.toUpperCase()}*\n📋 *ACCOUNT STATEMENT*\n📅 Date: ${today}\n━━━━━━━━━━━━━━━━━━━━━━━━\n\nDear _${debtor.name}_,\n\nPlease find your account summary below:\n\n_GOODS RECEIVED:_\n${debtLines}\n\n_PAYMENTS MADE:_\n${paymentLines}\n\n━━━━━━━━━━━━━━━━━━━━━━━━\nTotal Goods: _${formatNaira(summary.totalDebt)}_\nTotal Paid: _${formatNaira(summary.totalPaid)}_\n_BALANCE DUE: ${formatNaira(summary.outstanding)}_\n━━━━━━━━━━━━━━━━━━━━━━━━\n\nKindly settle your outstanding balance at your earliest convenience.\n\nThank you for your business! 🙏\n_Sent via TradeEase_`;
+    const message = `━━━━━━━━━━━━━━━━━━━━━━━━\n🏪 *${businessName.toUpperCase()}*\n📋 *ACCOUNT STATEMENT*\n📅 Date: ${today}\n━━━━━━━━━━━━━━━━━━━━━━━━\n\nDear _${debtor.name}_,\n\nPlease find your account summary below:\n\n_GOODS RECEIVED:_\n${debtLines}\n\n_PAYMENTS MADE:_\n${paymentLines}\n\n━━━━━━━━━━━━━━━━━━━━━━━━\nTotal Goods: _${formatNaira(summary.totalDebt)}_\nTotal Paid: _${formatNaira(summary.totalPaid)}_\n_BALANCE DUE: ${formatNaira(summary.outstanding)}_\n━━━━━━━━━━━━━━━━━━━━━━━━\n\nKindly settle your outstanding balance at your earliest convenience.\n\nThank you for your business! 🙏\n\n${shareSignature()}`;
 
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   };
