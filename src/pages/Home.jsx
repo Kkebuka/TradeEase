@@ -1,11 +1,52 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BoxIcon, LedgerIcon, ReceiptIcon } from '../components/Icons';
+import { BoxIcon, LedgerIcon, MoonIcon, ReceiptIcon, SunIcon } from '../components/Icons';
 import { useModal } from '../components/Modal';
 import NumericInput from '../components/NumericInput';
 import { useToast } from '../components/Toast';
 import { fetchDollarRate } from '../utils/currency';
 import { formatDate, formatNaira } from '../utils/helpers';
 import { getDebtors, getInvoices, getSessions, saveUser } from '../utils/storage';
+import { setThemePref, useTheme } from '../utils/theme';
+
+const THEME_OPTIONS = [
+  { value: 'system', label: 'Auto' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' }
+];
+
+function ThemePicker() {
+  const { pref } = useTheme();
+  return (
+    <div className="field">
+      <label className="field-label">Appearance</label>
+      <div className="history-tabs theme-picker" role="radiogroup" aria-label="Appearance">
+        {THEME_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={pref === option.value}
+            className={`history-tab-btn ${pref === option.value ? 'active' : ''}`}
+            onClick={() => setThemePref(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <small className="muted">Light is easier to read outdoors. Auto follows your phone.</small>
+    </div>
+  );
+}
+
+function ThemeToggle() {
+  const { resolved } = useTheme();
+  const next = resolved === 'light' ? 'dark' : 'light';
+  return (
+    <button className="icon-button" onClick={() => setThemePref(next)} aria-label={`Switch to ${next} mode`}>
+      {resolved === 'light' ? <MoonIcon /> : <SunIcon />}
+    </button>
+  );
+}
 
 function RateBanner({ rateInfo, onTap }) {
   if (!rateInfo?.rate) {
@@ -112,6 +153,7 @@ export default function Home({ user, onNavigate, onUserChange }) {
           <label className="field-label">Your name</label>
           <input className="field-input" defaultValue={user.name} onChange={(e) => { nextName = e.target.value; }} />
         </div>
+        <ThemePicker />
         <button
           className="btn btn-primary"
           onClick={() => {
@@ -138,7 +180,10 @@ export default function Home({ user, onNavigate, onUserChange }) {
           </h1>
           <small className="muted">Welcome back, {user.name}</small>
         </div>
-        <button className="avatar" onClick={openSettings} aria-label="Settings">{user.name.charAt(0).toUpperCase()}</button>
+        <div className="row" style={{ gap: 8 }}>
+          <ThemeToggle />
+          <button className="avatar" onClick={openSettings} aria-label="Settings">{user.name.charAt(0).toUpperCase()}</button>
+        </div>
       </header>
 
       <RateBanner rateInfo={rateInfo} onTap={openRateInfo} />

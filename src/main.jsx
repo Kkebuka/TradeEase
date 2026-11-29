@@ -2,9 +2,12 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
+import { initTheme } from './utils/theme';
 import './styles/main.css';
 import './styles/components.css';
 import './styles/animations.css';
+
+initTheme();
 
 registerSW({
   immediate: true,

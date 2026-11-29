@@ -43,8 +43,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#0B1120',
-        theme_color: '#00C896',
+        background_color: '#0a0f1d',
+        theme_color: '#0a0f1d',
         orientation: 'portrait',
         icons: [
           {

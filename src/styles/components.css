@@ -23,7 +23,7 @@ button.card {
 
 .card hr {
   border: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid rgba(var(--ink-rgb), 0.06);
   margin: 16px 0;
 }
 
@@ -31,7 +31,7 @@ button.card {
   cursor: pointer;
   text-align: left;
   transition: border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(var(--ink-rgb), 0.05);
 }
 
 .tile::before {
@@ -52,8 +52,8 @@ button.card {
 
 .tile:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  border-color: rgba(var(--ink-rgb), 0.15);
+  box-shadow: var(--shadow-hover);
   background: var(--bg-surface2);
 }
 
@@ -94,31 +94,32 @@ button.card:focus-visible {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #00f2b2 0%, #00d394 100%);
-  color: #030a16;
-  box-shadow: 0 4px 14px rgba(0, 211, 148, 0.22);
+  background: var(--brand);
+  color: var(--on-brand);
+  box-shadow: 0 4px 14px rgba(var(--green-rgb), 0.22);
   font-weight: 700;
 }
 
 .btn-primary:hover {
-  box-shadow: 0 6px 20px rgba(0, 211, 148, 0.35);
+  box-shadow: 0 6px 20px rgba(var(--green-rgb), 0.35);
   transform: translateY(-1px);
 }
 
 .btn-primary:active {
+  background: var(--brand-pressed);
   transform: translateY(0) scale(0.98);
 }
 
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
+  background: rgba(var(--ink-rgb), 0.03);
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  color: var(--text-soft);
   box-shadow: none;
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(var(--ink-rgb), 0.06);
+  border-color: rgba(var(--ink-rgb), 0.15);
   transform: translateY(-1px);
 }
 
@@ -128,12 +129,12 @@ button.card:focus-visible {
 
 .btn-danger {
   background: var(--accent-red-dim);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: var(--danger-fg);
+  border: 1px solid rgba(var(--red-rgb), 0.3);
 }
 
 .btn-danger:hover {
-  background: rgba(239, 68, 68, 0.15);
+  background: rgba(var(--red-rgb), 0.15);
   border-color: var(--accent-red);
   transform: translateY(-1px);
 }
@@ -171,7 +172,7 @@ button.card:focus-visible {
   min-height: 52px;
   border-radius: 12px;
   background: var(--bg-surface2);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(var(--ink-rgb), 0.1);
   color: var(--text-primary);
   font-size: 16px;
   padding: 12px 16px;
@@ -194,8 +195,8 @@ button.card:focus-visible {
 }
 
 .field-input-prominent {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--ink-rgb), 0.03);
+  border-color: rgba(var(--ink-rgb), 0.12);
 }
 
 .field-input-prominent:focus {
@@ -204,7 +205,7 @@ button.card:focus-visible {
 }
 
 .estimator-note {
-  color: #b6c9ea;
+  color: var(--note-fg);
 }
 
 .error {
@@ -222,9 +223,9 @@ button.card:focus-visible {
   margin: 0 auto;
   height: 68px;
   border-radius: 20px;
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  background: var(--nav-bg);
+  border: 1px solid rgba(var(--ink-rgb), 0.1);
+  box-shadow: var(--shadow-lg);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   z-index: 25;
@@ -277,8 +278,8 @@ button.card:focus-visible {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(var(--ink-rgb), 0.03);
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
   transition: all 0.3s ease;
 }
 
@@ -327,9 +328,9 @@ button.card:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(103, 136, 194, 0.45);
-  background: rgba(10, 24, 48, 0.9);
-  color: #acc3eb;
+  border: 1px solid var(--action-border);
+  background: var(--action-bg);
+  color: var(--action-fg);
   transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
@@ -341,17 +342,17 @@ button.card:focus-visible {
 
 .icon-action:hover {
   transform: translateY(-1px);
-  border-color: rgba(138, 172, 235, 0.7);
+  border-color: rgba(var(--blue-rgb), 0.6);
 }
 
 .icon-action.danger {
-  border-color: rgba(255, 92, 92, 0.45);
-  color: #ff8e8e;
+  border-color: rgba(var(--red-rgb), 0.45);
+  color: var(--danger-fg);
 }
 
 .icon-action.danger:hover {
-  border-color: rgba(255, 92, 92, 0.75);
-  color: #ffb2b2;
+  border-color: rgba(var(--red-rgb), 0.75);
+  color: var(--danger-fg);
 }
 
 .back-button {
@@ -359,8 +360,8 @@ button.card:focus-visible {
   height: 40px;
   min-height: 40px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(var(--ink-rgb), 0.08);
+  background: rgba(var(--ink-rgb), 0.03);
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
@@ -370,8 +371,8 @@ button.card:focus-visible {
 }
 
 .back-button:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(var(--ink-rgb), 0.06);
+  border-color: rgba(var(--ink-rgb), 0.15);
   transform: translateX(-1px);
 }
 
@@ -482,25 +483,25 @@ button.card:focus-visible {
 }
 
 .receipt-ease {
-  color: #00c896;
+  color: var(--brand);
   font-weight: 700;
 }
 
 .feature-card.green .icon-chip {
-  border-color: rgba(0, 211, 148, 0.15);
-  background: rgba(0, 211, 148, 0.05);
+  border-color: rgba(var(--green-rgb), 0.15);
+  background: rgba(var(--green-rgb), 0.05);
   color: var(--accent-green);
 }
 
 .feature-card.blue .icon-chip {
-  border-color: rgba(59, 130, 246, 0.15);
-  background: rgba(59, 130, 246, 0.05);
+  border-color: rgba(var(--blue-rgb), 0.15);
+  background: rgba(var(--blue-rgb), 0.05);
   color: var(--accent-blue);
 }
 
 .feature-card.amber .icon-chip {
-  border-color: rgba(245, 158, 11, 0.15);
-  background: rgba(245, 158, 11, 0.05);
+  border-color: rgba(var(--amber-rgb), 0.15);
+  background: rgba(var(--amber-rgb), 0.05);
   color: var(--accent-amber);
 }
 
@@ -509,21 +510,21 @@ button.card:focus-visible {
 }
 
 .feature-card.green:hover .icon-chip {
-  border-color: rgba(0, 211, 148, 0.4);
-  background: rgba(0, 211, 148, 0.12);
-  box-shadow: 0 0 15px rgba(0, 211, 148, 0.15);
+  border-color: rgba(var(--green-rgb), 0.4);
+  background: rgba(var(--green-rgb), 0.12);
+  box-shadow: 0 0 15px rgba(var(--green-rgb), 0.15);
 }
 
 .feature-card.blue:hover .icon-chip {
-  border-color: rgba(59, 130, 246, 0.4);
-  background: rgba(59, 130, 246, 0.12);
-  box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
+  border-color: rgba(var(--blue-rgb), 0.4);
+  background: rgba(var(--blue-rgb), 0.12);
+  box-shadow: 0 0 15px rgba(var(--blue-rgb), 0.15);
 }
 
 .feature-card.amber:hover .icon-chip {
-  border-color: rgba(245, 158, 11, 0.4);
-  background: rgba(245, 158, 11, 0.12);
-  box-shadow: 0 0 15px rgba(245, 158, 11, 0.15);
+  border-color: rgba(var(--amber-rgb), 0.4);
+  background: rgba(var(--amber-rgb), 0.12);
+  box-shadow: 0 0 15px rgba(var(--amber-rgb), 0.15);
 }
 
 .rate-card {
@@ -546,12 +547,12 @@ button.card:focus-visible {
   height: 10px;
   border-radius: 50%;
   background: var(--accent-green);
-  box-shadow: 0 0 0 5px rgba(0, 200, 150, 0.14);
+  box-shadow: 0 0 0 5px rgba(var(--green-rgb), 0.14);
 }
 
 .rate-dot.warn {
   background: var(--accent-amber);
-  box-shadow: 0 0 0 5px rgba(245, 166, 35, 0.14);
+  box-shadow: 0 0 0 5px rgba(var(--amber-rgb), 0.14);
 }
 
 .toast-wrap {
@@ -575,33 +576,33 @@ button.card:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
-  background: #1e293b;
+  box-shadow: var(--shadow-lg);
+  background: var(--toast-bg);
   pointer-events: auto;
 }
 
 .toast.success {
-  background: #0f172a;
-  border: 1px solid rgba(0, 211, 148, 0.35);
-  color: #00d394;
+  background: var(--toast-bg);
+  border: 1px solid rgba(var(--green-rgb), 0.35);
+  color: var(--accent-green);
 }
 
 .toast.warning {
-  background: #0f172a;
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #f59e0b;
+  background: var(--toast-bg);
+  border: 1px solid rgba(var(--amber-rgb), 0.35);
+  color: var(--accent-amber);
 }
 
 .toast.error {
-  background: #0f172a;
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #ef4444;
+  background: var(--toast-bg);
+  border: 1px solid rgba(var(--red-rgb), 0.35);
+  color: var(--accent-red);
 }
 
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(3, 4, 8, 0.7);
+  background: var(--overlay);
   z-index: 50;
 }
 
@@ -611,11 +612,11 @@ button.card:focus-visible {
   right: 0;
   bottom: 0;
   z-index: 60;
-  background: #111827;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--sheet-bg);
+  border-top: 1px solid rgba(var(--ink-rgb), 0.12);
   border-radius: 24px 24px 0 0;
   padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-sheet);
 }
 
 .modal-sheet::before {
@@ -626,7 +627,7 @@ button.card:focus-visible {
   transform: translateX(-50%);
   width: 36px;
   height: 4px;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(var(--ink-rgb), 0.15);
   border-radius: 2px;
 }
 
@@ -634,8 +635,8 @@ button.card:focus-visible {
   width: 38px;
   height: 38px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(0, 211, 148, 0.12) 0%, rgba(59, 130, 246, 0.12) 100%), rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, rgba(var(--green-rgb), 0.12) 0%, rgba(var(--blue-rgb), 0.12) 100%), rgba(var(--ink-rgb), 0.02);
+  border: 1px solid rgba(var(--ink-rgb), 0.1);
   color: var(--accent-green);
   font-weight: 700;
   font-size: 14px;
@@ -646,8 +647,8 @@ button.card:focus-visible {
 }
 
 .avatar:hover {
-  border-color: rgba(0, 211, 148, 0.4);
-  background: linear-gradient(135deg, rgba(0, 211, 148, 0.2) 0%, rgba(59, 130, 246, 0.2) 100%);
+  border-color: rgba(var(--green-rgb), 0.4);
+  background: linear-gradient(135deg, rgba(var(--green-rgb), 0.2) 0%, rgba(var(--blue-rgb), 0.2) 100%);
   transform: scale(1.03);
 }
 
@@ -656,29 +657,29 @@ button.card:focus-visible {
 }
 
 .stats-card {
-  border-color: rgba(117, 151, 211, 0.35);
+  border-color: rgba(var(--blue-rgb), 0.3);
 }
 
 .dark-paper {
-  background: linear-gradient(165deg, rgba(50, 78, 131, 0.16), rgba(255, 255, 255, 0.02)), #0d1934;
+  background: var(--paper-bg);
 }
 
 .progress {
   width: 100%;
   height: 8px;
   border-radius: 999px;
-  background: #2a344d;
+  background: var(--track);
   overflow: hidden;
 }
 
 .progress > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #1fc577, #00c896);
+  background: var(--brand);
 }
 
 .timeline-item {
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid rgba(var(--ink-rgb), 0.06);
   padding: 0 0 16px 16px;
   position: relative;
 }
@@ -755,7 +756,7 @@ button.card:focus-visible {
 .history-tab-btn.active {
   background: var(--bg-surface);
   color: var(--accent-green);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 /* History List Items */
@@ -780,10 +781,10 @@ button.card:focus-visible {
 }
 
 .history-item-card:hover {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(var(--ink-rgb), 0.15);
   background: var(--bg-surface2);
   transform: translateY(-1.5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-hover);
 }
 
 .history-item-card:active {
@@ -806,14 +807,14 @@ button.card:focus-visible {
 }
 
 .history-icon-wrapper.calculation {
-  border: 1px solid rgba(0, 211, 148, 0.2);
-  background: rgba(0, 211, 148, 0.05);
+  border: 1px solid rgba(var(--green-rgb), 0.2);
+  background: rgba(var(--green-rgb), 0.05);
   color: var(--accent-green);
 }
 
 .history-icon-wrapper.invoice {
-  border: 1px solid rgba(59, 130, 246, 0.2);
-  background: rgba(59, 130, 246, 0.05);
+  border: 1px solid rgba(var(--blue-rgb), 0.2);
+  background: rgba(var(--blue-rgb), 0.05);
   color: var(--accent-blue);
 }
 
@@ -842,11 +843,67 @@ button.card:focus-visible {
 }
 
 .history-item-card:hover .history-icon-wrapper.calculation {
-  border-color: rgba(0, 211, 148, 0.45);
-  box-shadow: 0 0 12px rgba(0, 211, 148, 0.2);
+  border-color: rgba(var(--green-rgb), 0.45);
+  box-shadow: 0 0 12px rgba(var(--green-rgb), 0.2);
 }
 
 .history-item-card:hover .history-icon-wrapper.invoice {
-  border-color: rgba(59, 130, 246, 0.45);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.2);
+  border-color: rgba(var(--blue-rgb), 0.45);
+  box-shadow: 0 0 12px rgba(var(--blue-rgb), 0.2);
+}
+
+/* Round header/utility button (theme toggle, dismiss) */
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: rgba(var(--ink-rgb), 0.03);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-button:hover {
+  color: var(--text-primary);
+  border-color: rgba(var(--ink-rgb), 0.2);
+}
+
+.icon-button:active {
+  transform: scale(0.94);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent-green);
+  outline-offset: 2px;
+}
+
+.icon-button.small {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.icon-button.small svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Appearance picker reuses the tab control at full width */
+.theme-picker {
+  width: 100%;
+}
+
+.theme-picker .history-tab-btn {
+  flex: 1;
+  min-height: 36px;
 }
