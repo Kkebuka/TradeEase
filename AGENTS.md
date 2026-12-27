@@ -30,6 +30,7 @@ src/
   components/      # BottomNav, Modal, Toast, NumericInput, Icons, Tooltip, BackButton
   utils/           # storage.js, pdf.js, currency.js, helpers.js (APP_URL),
                    # calculator.js (landed-cost maths + demo session), ledger.js (debt/overdue maths),
+                   # packingList.js (reads supplier .xlsx into calculator products, lazy-loaded),
                    # theme.js (light/dark/system), install.js (PWA install prompt), motion.js (count-up, confetti)
   styles/          # main.css, components.css, animations.css
 ```
@@ -39,7 +40,7 @@ src/
 |-----|---------|
 | `tradeease_user` | User display name |
 | `tradeease_dollar_rate` | Cached USD/NGN rate |
-| `tradeease_sessions` | Import calculator sessions |
+| `tradeease_sessions` | Import calculator sessions (imported items may have `cartonCount`; their "per carton" fields then hold whole-line totals) |
 | `tradeease_business` | Business profile |
 | `tradeease_invoices` | Generated invoices |
 | `tradeease_invoice_counter` | Sequential numbering |

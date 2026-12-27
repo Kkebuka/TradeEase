@@ -22,6 +22,7 @@ TradeEase is a free, open-source business toolkit designed for small-scale Niger
 
 ### Import Calculator
 - Multi-step workflow: set container constants → add products → review breakdown
+- Upload a supplier packing list (`.xlsx`) to add every product at once, priced by markup
 - Splits freight and clearing costs proportionally by CBM across products
 - Calculates: cost per carton, cost per piece, suggested selling price
 - Save/load past sessions; export full shipment summary as PDF

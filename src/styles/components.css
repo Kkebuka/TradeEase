@@ -1038,3 +1038,55 @@ button.card:focus-visible {
 .history-title-row .tag {
   flex-shrink: 0;
 }
+
+/* Packing list import (calculator) */
+.import-file-name {
+  overflow-wrap: anywhere;
+}
+
+.import-facts {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+}
+
+.import-facts small,
+.import-facts strong {
+  display: block;
+}
+
+.import-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-amber-dim);
+  color: var(--accent-amber);
+  overflow-wrap: anywhere;
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.import-row-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.import-price {
+  flex: 0 0 112px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AnimatedNaira from "../components/AnimatedNaira";
 import BackButton from "../components/BackButton";
-import { EditIcon, TrashIcon } from "../components/Icons";
+import { EditIcon, TrashIcon, FileUploadIcon } from "../components/Icons";
+import ImportReview from "../components/ImportReview";
 import NumericInput from "../components/NumericInput";
 import Tooltip from "../components/Tooltip";
 import { useModal } from "../components/Modal";
@@ -40,6 +41,11 @@ export default function Converter({ user, onNavigate, editSessionId }) {
   // Set while an existing item is being edited; null when adding a new one.
   const [editingItemId, setEditingItemId] = useState(null);
   const [profitPrice, setProfitPrice] = useState("");
+  // Products read from an uploaded packing list, waiting to be checked and priced.
+  const [importDraft, setImportDraft] = useState(null);
+  const [importError, setImportError] = useState("");
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef(null);
   const [errors, setErrors] = useState({});
   const hasProgress =
     !!session.name ||
@@ -179,7 +185,10 @@ export default function Converter({ user, onNavigate, editSessionId }) {
       if (!editingId) return { ...prev, items: [...prev.items, item] };
       return {
         ...prev,
-        items: prev.items.map((row) => (row.id === editingId ? item : row)),
+        // Spread the old row first so imported details (cartonCount) survive edits.
+        items: prev.items.map((row) =>
+          row.id === editingId ? { ...row, ...item } : row,
+        ),
       };
     });
 
@@ -254,6 +263,31 @@ export default function Converter({ user, onNavigate, editSessionId }) {
     showToast("Item updated ✓");
   };
 
+  const importFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // lets the same file be picked again
+    if (!file) return;
+    setImportError("");
+    setImporting(true);
+    try {
+      const { readPackingList } = await import("../utils/packingList");
+      setImportDraft(await readPackingList(file));
+      window.scrollTo(0, 0);
+    } catch (error) {
+      setImportError(error.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const confirmImport = (items) => {
+    setSession((prev) => ({ ...prev, items: [...prev.items, ...items] }));
+    setImportDraft(null);
+    setStep(5);
+    window.scrollTo(0, 0);
+    showToast(`${items.length} ${items.length === 1 ? "product" : "products"} added ✓`);
+  };
+
   const openPreviewConfirmation = () => {
     openModal(({ closeModal: close }) => (
       <div className="stack">
@@ -309,6 +343,10 @@ export default function Converter({ user, onNavigate, editSessionId }) {
   };
 
   const handleBack = () => {
+    if (importDraft) {
+      setImportDraft(null);
+      return;
+    }
     if (editingItemId && (step === 3 || step === 4)) {
       cancelEdit();
       return;
@@ -459,7 +497,17 @@ export default function Converter({ user, onNavigate, editSessionId }) {
         </section>
       ) : null}
 
-      {step === 3 ? (
+      {step === 3 && importDraft ? (
+        <ImportReview
+          draft={importDraft}
+          constants={session.constants}
+          existingItems={session.items}
+          onConfirm={confirmImport}
+          onCancel={() => setImportDraft(null)}
+        />
+      ) : null}
+
+      {step === 3 && !importDraft ? (
         <section className="stack">
           <div className="card">
             <div className="row-between">
@@ -484,7 +532,32 @@ export default function Converter({ user, onNavigate, editSessionId }) {
             </small>
           </div>
           <section className="card stack">
-            <h3>{editingItemId ? "Edit Product" : "Add Product"}</h3>
+            <div className="row-between">
+              <h3>{editingItemId ? "Edit Product" : "Add Product"}</h3>
+              {editingItemId ? null : (
+                <button
+                  className="icon-action"
+                  aria-label="Upload products from an Excel file"
+                  title="Upload Excel file"
+                  aria-busy={importing}
+                  disabled={importing}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <FileUploadIcon className="action-icon" />
+                </button>
+              )}
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              hidden
+              aria-label="Packing list file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={importFile}
+            />
+            {importError && !editingItemId ? (
+              <small className="error" role="alert">{importError}</small>
+            ) : null}
             {[
               [
                 "itemName",
@@ -729,15 +802,15 @@ export default function Converter({ user, onNavigate, editSessionId }) {
                 </div>
                 <small className="muted" style={{ display: "block" }}>
                   {Number(item.quantityPerCarton) > 0
-                    ? `${Number(item.quantityPerCarton).toLocaleString("en-US")} pcs/carton · `
+                    ? `${Number(item.quantityPerCarton).toLocaleString("en-US")} ${item.cartonCount > 1 ? `pcs in ${item.cartonCount} cartons` : "pcs/carton"} · `
                     : ""}
-                  Cost/Carton: {formatNaira(item.result.totalCartonCost)} ·
+                  {item.cartonCount > 1 ? "Total Cost" : "Cost/Carton"}: {formatNaira(item.result.totalCartonCost)} ·
                   Cost/Piece: {formatNaira(item.result.costPerPiece)}
                 </small>
                 <small className="muted" style={{ display: "block" }}>
-                  Selling/Carton:{" "}
-                  {formatNaira(item.pricing?.sellingPricePerCarton || 0)} ·
-                  Profit/Carton:{" "}
+                  {item.cartonCount > 1 ? "Total Selling" : "Selling/Carton"}:{" "}
+                  {formatNaira(item.pricing?.sellingPricePerCarton || 0)} ·{" "}
+                  {item.cartonCount > 1 ? "Total Profit" : "Profit/Carton"}:{" "}
                   {formatNaira(item.pricing?.profitPerCarton || 0)}
                 </small>
               </div>

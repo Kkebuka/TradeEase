@@ -146,6 +146,9 @@ export function exportSessionPdf(session, user) {
     },
   );
 
+  // Imported lines can cover several cartons; their figures are line totals.
+  const hasMultiCarton = session.items.some((item) => item.cartonCount > 1);
+
   autoTable(doc, {
     startY: 58,
     head: [
@@ -153,16 +156,16 @@ export function exportSessionPdf(session, user) {
         "#",
         "Item",
         "Cost/Piece",
-        "Cost/Carton",
+        hasMultiCarton ? "Total Cost" : "Cost/Carton",
         "Selling/Piece",
-        "Selling/Carton",
-        "Profit/Carton",
+        hasMultiCarton ? "Total Selling" : "Selling/Carton",
+        hasMultiCarton ? "Total Profit" : "Profit/Carton",
       ],
     ],
     body: session.items.map((item, index) => [
       index + 1,
       Number(item.quantityPerCarton) > 0
-        ? `${item.itemName} (${Number(item.quantityPerCarton).toLocaleString("en-US")})`
+        ? `${item.itemName} (${Number(item.quantityPerCarton).toLocaleString("en-US")}${item.cartonCount > 1 ? ` in ${item.cartonCount} ctns` : ""})`
         : item.itemName,
       safeNaira(item.result.costPerPiece),
       safeNaira(item.result.totalCartonCost),
